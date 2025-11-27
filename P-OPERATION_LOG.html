@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心屿管理后台 - 操作日志</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-light': '#f8fafc',
+                        'bg-card': '#ffffff',
+                        'border-light': '#e5e7eb'
+                    },
+                    boxShadow: {
+                        'card': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: width 0.3s ease-in-out;
+        }
+        
+        .menu-item-active {
+            background-color: #f3f4f6;
+            border-right: 3px solid #6366f1;
+            color: #6366f1;
+        }
+        
+        .menu-item:hover {
+            background-color: #f9fafb;
+            color: #6366f1;
+        }
+        
+        .table-row:hover {
+            background-color: #f9fafb;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+        
+        .btn-primary {
+            background-color: #6366f1;
+            color: white;
+            border: none;
+            border-radius: 0.375rem;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: background-color 0.2s ease-in-out;
+        }
+        
+        .btn-primary:hover {
+            background-color: #4f46e5;
+        }
+        
+        .btn-secondary {
+            background-color: white;
+            color: #6b7280;
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #f9fafb;
+            border-color: #9ca3af;
+        }
+        
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            z-index: 1000;
+            min-width: 10rem;
+            background-color: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.375rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dropdown-menu.show {
+            display: block;
+        }
+        
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 50;
+        }
+        
+        .modal-overlay.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="bg-bg-light min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- 左侧：Logo和菜单切换 -->
+            <div class="flex items-center space-x-4">
+                <button id="sidebar-toggle" class="p-2 rounded-lg hover:bg-gray-100 lg:hidden">
+                    <i class="fas fa-bars text-gray-600"></i>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-heart text-white text-sm"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-text-primary">心屿管理后台</h1>
+                </div>
+            </div>
+            
+            <!-- 中间：搜索框 -->
+            <div id="global-search" class="hidden md:flex flex-1 max-w-md mx-8">
+                <div class="relative w-full">
+                    <input type="text" placeholder="搜索用户、内容..." 
+                           class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧：通知和用户 -->
+            <div class="flex items-center space-x-4">
+                <button id="notification-btn" class="relative p-2 rounded-lg hover:bg-gray-100">
+                    <i class="fas fa-bell text-gray-600"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <img src="https://s.coze.cn/image/0IjdxAZnQ8g/" 
+                         alt="管理员头像" class="w-8 h-8 rounded-full" data-category="人物">
+                    <span class="hidden md:block text-sm font-medium text-text-primary">管理员</span>
+                    <button id="user-menu-btn" class="p-1 rounded-lg hover:bg-gray-100">
+                        <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 左侧菜单 -->
+    <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-60 bg-white border-r border-border-light sidebar-transition z-40 lg:translate-x-0 -translate-x-full">
+        <nav class="p-4 space-y-2">
+            <a href="P-DASHBOARD.html" id="nav-dashboard" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-tachometer-alt w-5"></i>
+                <span>仪表盘</span>
+            </a>
+            <a href="P-USER_MANAGEMENT.html" id="nav-user-management" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-users w-5"></i>
+                <span>用户管理</span>
+            </a>
+            <a href="P-CONTENT_MANAGEMENT.html" id="nav-content-management" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-file-alt w-5"></i>
+                <span>资料库管理</span>
+            </a>
+            <a href="P-CONTENT_REVIEW.html" id="nav-content-review" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-moderator-tools w-5"></i>
+                <span>内容审核</span>
+            </a>
+            <a href="P-DATA_ANALYTICS.html" id="nav-data-analytics" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-chart-line w-5"></i>
+                <span>数据分析</span>
+            </a>
+            <a href="P-SYSTEM_SETTINGS.html" id="nav-system-settings" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-cog w-5"></i>
+                <span>系统设置</span>
+            </a>
+            <a href="#" id="nav-operation-log" class="menu-item menu-item-active flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium">
+                <i class="fas fa-history w-5"></i>
+                <span>操作日志</span>
+            </a>
+            <a href="P-PERSONAL_CENTER.html" id="nav-personal-center" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-user w-5"></i>
+                <span>个人中心</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main id="main-content" class="lg:ml-60 pt-16 min-h-screen">
+        <div class="p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-text-primary">操作日志</h2>
+                        <nav class="flex items-center space-x-2 text-sm text-text-secondary mt-1">
+                            <span>首页</span>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                            <span>操作日志</span>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工具栏区域 -->
+            <div id="toolbar" class="bg-white rounded-xl shadow-card p-6 mb-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                    <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 flex-1">
+                        <!-- 操作人搜索 -->
+                        <div class="relative">
+                            <input type="text" id="operator-search" placeholder="搜索操作人..." 
+                                   class="search-input w-full sm:w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-lg">
+                            <i class="fas fa-user absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                        
+                        <!-- 操作类型选择 -->
+                        <div class="relative">
+                            <select id="operation-type" class="search-input w-full sm:w-48 pl-10 pr-4 py-2 border border-gray-300 rounded-lg appearance-none">
+                                <option value="">全部操作类型</option>
+                                <option value="user_ban">用户封禁</option>
+                                <option value="user_unban">用户解封</option>
+                                <option value="post_review">帖子审核</option>
+                                <option value="comment_delete">评论删除</option>
+                                <option value="system_config">系统配置</option>
+                                <option value="data_backup">数据备份</option>
+                                <option value="login">登录操作</option>
+                            </select>
+                            <i class="fas fa-filter absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                        
+                        <!-- IP地址搜索 -->
+                        <div class="relative">
+                            <input type="text" id="ip-search" placeholder="搜索IP地址..." 
+                                   class="search-input w-full sm:w-48 pl-10 pr-4 py-2 border border-gray-300 rounded-lg">
+                            <i class="fas fa-globe absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <!-- 时间范围选择 -->
+                        <div class="flex items-center space-x-2">
+                            <input type="date" id="start-date" class="search-input px-3 py-2 border border-gray-300 rounded-lg">
+                            <span class="text-gray-400">至</span>
+                            <input type="date" id="end-date" class="search-input px-3 py-2 border border-gray-300 rounded-lg">
+                        </div>
+                        
+                        <!-- 搜索和重置按钮 -->
+                        <div class="flex items-center space-x-3">
+                            <button id="search-btn" class="btn-primary">
+                                <i class="fas fa-search mr-2"></i>搜索
+                            </button>
+                            <button id="reset-btn" class="btn-secondary">
+                                <i class="fas fa-undo mr-2"></i>重置
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据展示区域 -->
+            <div id="data-section" class="bg-white rounded-xl shadow-card overflow-hidden">
+                <!-- 表格头部 -->
+                <div class="px-6 py-4 border-b border-border-light">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-text-primary">操作日志列表</h3>
+                        <div class="text-sm text-text-secondary">
+                            共 <span id="total-count" class="font-medium text-primary">1,247</span> 条记录
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 表格内容 -->
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:bg-gray-100" data-sort="time">
+                                    操作时间 <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:bg-gray-100" data-sort="operator">
+                                    操作人 <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:bg-gray-100" data-sort="type">
+                                    操作类型 <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                    操作详情
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:bg-gray-100" data-sort="ip">
+                                    IP地址 <i class="fas fa-sort ml-1"></i>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="log-table-body" class="bg-white divide-y divide-gray-200">
+                            <!-- 日志数据将通过JavaScript动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- 分页区域 -->
+                <div id="pagination" class="px-6 py-4 border-t border-border-light flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <span class="text-sm text-text-secondary">每页显示</span>
+                        <select id="page-size" class="border border-gray-300 rounded-lg px-3 py-1 text-sm">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                        <span class="text-sm text-text-secondary">条记录</span>
+                    </div>
+                    
+                    <div class="flex items-center space-x-2">
+                        <button id="prev-page" class="px-3 py-1 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <div id="page-numbers" class="flex items-center space-x-1">
+                            <!-- 页码按钮将通过JavaScript动态生成 -->
+                        </div>
+                        <button id="next-page" class="px-3 py-1 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 侧边栏遮罩层 -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden hidden"></div>
+
+    <!-- 日志详情模态框 -->
+    <div id="log-detail-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-text-primary">操作详情</h3>
+                    <button id="close-modal" class="p-1 rounded-lg hover:bg-gray-100">
+                        <i class="fas fa-times text-gray-400"></i>
+                    </button>
+                </div>
+                
+                <div id="log-detail-content" class="space-y-4">
+                    <!-- 详情内容将通过JavaScript动态生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟日志数据
+        const mockLogs = [
+            {
+                id: 'log_001',
+                time: '2024-01-15 14:30:25',
+                operator: 'admin',
+                type: 'user_ban',
+                typeText: '用户封禁',
+                details: '封禁用户ID: user_12345，原因: 发布违规内容',
+                ip: '192.168.1.100',
+                rawDetails: {
+                    action: 'ban_user',
+                    userId: 'user_12345',
+                    username: '匿名用户_001',
+                    reason: '发布违规内容',
+                    duration: '永久',
+                    operator: 'admin',
+                    timestamp: '2024-01-15 14:30:25'
+                }
+            },
+            {
+                id: 'log_002',
+                time: '2024-01-15 13:45:12',
+                operator: 'content_reviewer',
+                type: 'post_review',
+                typeText: '帖子审核',
+                details: '审核通过帖子ID: post_67890，内容: "今天心情不错..."',
+                ip: '192.168.1.101',
+                rawDetails: {
+                    action: 'approve_post',
+                    postId: 'post_67890',
+                    content: '今天心情不错，天气也很好，希望大家都有美好的一天。',
+                    status: 'approved',
+                    operator: 'content_reviewer',
+                    timestamp: '2024-01-15 13:45:12'
+                }
+            },
+            {
+                id: 'log_003',
+                time: '2024-01-15 12:20:33',
+                operator: 'system_admin',
+                type: 'system_config',
+                typeText: '系统配置',
+                details: '修改敏感词库，添加新敏感词: ["暴力", "恐怖"]',
+                ip: '192.168.1.102',
+                rawDetails: {
+                    action: 'update_sensitive_words',
+                    addedWords: ['暴力', '恐怖'],
+                    removedWords: [],
+                    operator: 'system_admin',
+                    timestamp: '2024-01-15 12:20:33'
+                }
+            },
+            {
+                id: 'log_004',
+                time: '2024-01-15 11:15:47',
+                operator: 'data_analyst',
+                type: 'data_backup',
+                typeText: '数据备份',
+                details: '执行手动数据备份，备份文件: backup_20240115.sql',
+                ip: '192.168.1.103',
+                rawDetails: {
+                    action: 'manual_backup',
+                    backupFile: 'backup_20240115.sql',
+                    size: '2.5GB',
+                    status: 'success',
+                    operator: 'data_analyst',
+                    timestamp: '2024-01-15 11:15:47'
+                }
+            },
+            {
+                id: 'log_005',
+                time: '2024-01-15 10:30:15',
+                operator: 'admin',
+                type: 'login',
+                typeText: '登录操作',
+                details: '管理员admin登录系统',
+                ip: '192.168.1.100',
+                rawDetails: {
+                    action: 'login',
+                    username: 'admin',
+                    role: '超级管理员',
+                    status: 'success',
+                    timestamp: '2024-01-15 10:30:15'
+                }
+            },
+            {
+                id: 'log_006',
+                time: '2024-01-15 09:45:22',
+                operator: 'content_reviewer',
+                type: 'comment_delete',
+                typeText: '评论删除',
+                details: '删除违规评论ID: comment_12345，原因: 恶意辱骂',
+                ip: '192.168.1.101',
+                rawDetails: {
+                    action: 'delete_comment',
+                    commentId: 'comment_12345',
+                    content: '这个人真的很讨厌，应该被封禁',
+                    reason: '恶意辱骂',
+                    operator: 'content_reviewer',
+                    timestamp: '2024-01-15 09:45:22'
+                }
+            },
+            {
+                id: 'log_007',
+                time: '2024-01-14 16:20:18',
+                operator: 'system_admin',
+                type: 'user_unban',
+                typeText: '用户解封',
+                details: '解封用户ID: user_67890，原因: 申诉成功',
+                ip: '192.168.1.102',
+                rawDetails: {
+                    action: 'unban_user',
+                    userId: 'user_67890',
+                    username: '匿名用户_002',
+                    reason: '申诉成功，确认误封',
+                    operator: 'system_admin',
+                    timestamp: '2024-01-14 16:20:18'
+                }
+            },
+            {
+                id: 'log_008',
+                time: '2024-01-14 15:10:35',
+                operator: 'content_reviewer',
+                type: 'post_review',
+                typeText: '帖子审核',
+                details: '驳回帖子ID: post_12345，原因: 包含敏感内容',
+                ip: '192.168.1.101',
+                rawDetails: {
+                    action: 'reject_post',
+                    postId: 'post_12345',
+                    content: '学校的某些规定真的很不合理，简直是...',
+                    reason: '包含敏感内容',
+                    status: 'rejected',
+                    operator: 'content_reviewer',
+                    timestamp: '2024-01-14 15:10:35'
+                }
+            }
+        ];
+
+        // 全局变量
+        let currentLogs = [...mockLogs];
+        let currentPage = 1;
+        let pageSize = 20;
+        let sortField = 'time';
+        let sortOrder = 'desc';
+
+        // DOM元素
+        const logTableBody = document.querySelector('#log-table-body');
+        const totalCountSpan = document.querySelector('#total-count');
+        const pageNumbers = document.querySelector('#page-numbers');
+        const prevPageBtn = document.querySelector('#prev-page');
+        const nextPageBtn = document.querySelector('#next-page');
+        const pageSizeSelect = document.querySelector('#page-size');
+        const logDetailModal = document.querySelector('#log-detail-modal');
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializePage();
+            bindEvents();
+            renderLogs();
+            updatePagination();
+        });
+
+        // 初始化页面
+        function initializePage() {
+            // 设置默认日期范围（最近7天）
+            const today = new Date();
+            const sevenDaysAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+            
+            document.querySelector('#end-date').value = today.toISOString().split('T')[0];
+            document.querySelector('#start-date').value = sevenDaysAgo.toISOString().split('T')[0];
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            // 侧边栏切换
+            const sidebarToggle = document.querySelector('#sidebar-toggle');
+            const sidebar = document.querySelector('#sidebar');
+            const sidebarOverlay = document.querySelector('#sidebar-overlay');
+
+            sidebarToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('-translate-x-full');
+                sidebarOverlay.classList.toggle('hidden');
+            });
+
+            sidebarOverlay.addEventListener('click', () => {
+                sidebar.classList.add('-translate-x-full');
+                sidebarOverlay.classList.add('hidden');
+            });
+
+            // 搜索功能
+            document.querySelector('#search-btn').addEventListener('click', performSearch);
+            document.querySelector('#reset-btn').addEventListener('click', resetSearch);
+
+            // 分页功能
+            prevPageBtn.addEventListener('click', () => changePage(currentPage - 1));
+            nextPageBtn.addEventListener('click', () => changePage(currentPage + 1));
+            pageSizeSelect.addEventListener('change', (e) => {
+                pageSize = parseInt(e.target.value);
+                currentPage = 1;
+                renderLogs();
+                updatePagination();
+            });
+
+            // 表格排序
+            document.querySelectorAll('th[data-sort]').forEach(th => {
+                th.addEventListener('click', () => {
+                    const field = th.dataset.sort;
+                    if (sortField === field) {
+                        sortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        sortField = field;
+                        sortOrder = 'desc';
+                    }
+                    updateSortIcons();
+                    renderLogs();
+                });
+            });
+
+            // 模态框关闭
+            document.querySelector('#close-modal').addEventListener('click', closeModal);
+            logDetailModal.addEventListener('click', (e) => {
+                if (e.target === logDetailModal) {
+                    closeModal();
+                }
+            });
+
+            // 通知按钮
+            document.querySelector('#notification-btn').addEventListener('click', (e) => {
+                e.preventDefault();
+                console.log('打开通知面板');
+            });
+
+            // 用户菜单
+            document.querySelector('#user-menu-btn').addEventListener('click', (e) => {
+                e.preventDefault();
+                console.log('打开用户菜单');
+            });
+        }
+
+        // 执行搜索
+        function performSearch() {
+            const operator = document.querySelector('#operator-search').value.toLowerCase();
+            const operationType = document.querySelector('#operation-type').value;
+            const ip = document.querySelector('#ip-search').value;
+            const startDate = document.querySelector('#start-date').value;
+            const endDate = document.querySelector('#end-date').value;
+
+            currentLogs = mockLogs.filter(log => {
+                // 操作人搜索
+                if (operator && !log.operator.toLowerCase().includes(operator)) {
+                    return false;
+                }
+
+                // 操作类型筛选
+                if (operationType && log.type !== operationType) {
+                    return false;
+                }
+
+                // IP地址搜索
+                if (ip && !log.ip.includes(ip)) {
+                    return false;
+                }
+
+                // 时间范围筛选
+                if (startDate || endDate) {
+                    const logDate = new Date(log.time.split(' ')[0]);
+                    if (startDate && logDate < new Date(startDate)) {
+                        return false;
+                    }
+                    if (endDate && logDate > new Date(endDate)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
+            currentPage = 1;
+            renderLogs();
+            updatePagination();
+        }
+
+        // 重置搜索
+        function resetSearch() {
+            document.querySelector('#operator-search').value = '';
+            document.querySelector('#operation-type').value = '';
+            document.querySelector('#ip-search').value = '';
+            
+            // 重置日期范围为最近7天
+            const today = new Date();
+            const sevenDaysAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+            
+            document.querySelector('#end-date').value = today.toISOString().split('T')[0];
+            document.querySelector('#start-date').value = sevenDaysAgo.toISOString().split('T')[0];
+
+            currentLogs = [...mockLogs];
+            currentPage = 1;
+            renderLogs();
+            updatePagination();
+        }
+
+        // 渲染日志表格
+        function renderLogs() {
+            // 排序
+            const sortedLogs = [...currentLogs].sort((a, b) => {
+                let aValue = a[sortField];
+                let bValue = b[sortField];
+
+                if (sortField === 'time') {
+                    aValue = new Date(aValue);
+                    bValue = new Date(bValue);
+                }
+
+                if (sortOrder === 'asc') {
+                    return aValue > bValue ? 1 : -1;
+                } else {
+                    return aValue < bValue ? 1 : -1;
+                }
+            });
+
+            // 分页
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = startIndex + pageSize;
+            const pageLogs = sortedLogs.slice(startIndex, endIndex);
+
+            // 渲染表格
+            logTableBody.innerHTML = pageLogs.map(log => `
+                <tr class="table-row cursor-pointer" data-log-id="${log.id}">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-primary">
+                        ${log.time}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-primary">
+                        <div class="flex items-center">
+                            <img src="https://s.coze.cn/image/0xkpbI14QpE/" 
+                                 alt="${log.operator}头像" class="w-8 h-8 rounded-full mr-3" data-category="人物">
+                            ${log.operator}
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getTypeColor(log.type)}">
+                            ${log.typeText}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-text-primary max-w-md truncate">
+                        ${log.details}
+                        <button class="ml-2 text-primary hover:text-primary-dark text-xs" onclick="showLogDetail('${log.id}')">
+                            查看详情 <i class="fas fa-external-link-alt ml-1"></i>
+                        </button>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-primary">
+                        ${log.ip}
+                    </td>
+                </tr>
+            `).join('');
+
+            // 更新总条数
+            totalCountSpan.textContent = currentLogs.length;
+
+            // 绑定行点击事件
+            logTableBody.querySelectorAll('tr').forEach(row => {
+                row.addEventListener('click', (e) => {
+                    // 如果点击的是按钮，不触发行点击
+                    if (e.target.closest('button')) {
+                        return;
+                    }
+                    const logId = row.dataset.logId;
+                    showLogDetail(logId);
+                });
+            });
+        }
+
+        // 获取操作类型颜色
+        function getTypeColor(type) {
+            const colors = {
+                'user_ban': 'bg-red-100 text-red-800',
+                'user_unban': 'bg-green-100 text-green-800',
+                'post_review': 'bg-blue-100 text-blue-800',
+                'comment_delete': 'bg-yellow-100 text-yellow-800',
+                'system_config': 'bg-purple-100 text-purple-800',
+                'data_backup': 'bg-indigo-100 text-indigo-800',
+                'login': 'bg-gray-100 text-gray-800'
+            };
+            return colors[type] || 'bg-gray-100 text-gray-800';
+        }
+
+        // 更新排序图标
+        function updateSortIcons() {
+            document.querySelectorAll('th[data-sort] i').forEach(icon => {
+                icon.className = 'fas fa-sort ml-1';
+            });
+
+            const activeTh = document.querySelector(`th[data-sort="${sortField}"] i`);
+            if (activeTh) {
+                activeTh.className = `fas fa-sort-${sortOrder === 'asc' ? 'up' : 'down'} ml-1`;
+            }
+        }
+
+        // 更新分页
+        function updatePagination() {
+            const totalPages = Math.ceil(currentLogs.length / pageSize);
+
+            // 更新按钮状态
+            prevPageBtn.disabled = currentPage <= 1;
+            nextPageBtn.disabled = currentPage >= totalPages;
+
+            // 生成页码按钮
+            let pageNumbersHTML = '';
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                pageNumbersHTML += `
+                    <button class="px-3 py-1 border border-gray-300 rounded-lg text-sm ${i === currentPage ? 'bg-primary text-white border-primary' : 'hover:bg-gray-50'}"
+                            onclick="changePage(${i})">
+                        ${i}
+                    </button>
+                `;
+            }
+
+            pageNumbers.innerHTML = pageNumbersHTML;
+        }
+
+        // 切换页面
+        function changePage(page) {
+            const totalPages = Math.ceil(currentLogs.length / pageSize);
+            if (page >= 1 && page <= totalPages) {
+                currentPage = page;
+                renderLogs();
+                updatePagination();
+            }
+        }
+
+        // 显示日志详情
+        function showLogDetail(logId) {
+            const log = mockLogs.find(l => l.id === logId);
+            if (!log) return;
+
+            const detailContent = document.querySelector('#log-detail-content');
+            let detailsHTML = '<div class="space-y-3">';
+
+            // 基本信息
+            detailsHTML += `
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <span class="text-text-secondary">操作时间:</span>
+                        <p class="font-medium">${log.time}</p>
+                    </div>
+                    <div>
+                        <span class="text-text-secondary">操作人:</span>
+                        <p class="font-medium">${log.operator}</p>
+                    </div>
+                    <div>
+                        <span class="text-text-secondary">操作类型:</span>
+                        <p class="font-medium">${log.typeText}</p>
+                    </div>
+                    <div>
+                        <span class="text-text-secondary">IP地址:</span>
+                        <p class="font-medium">${log.ip}</p>
+                    </div>
+                </div>
+            `;
+
+            // 详细信息
+            detailsHTML += '<div class="border-t pt-3">';
+            detailsHTML += '<h4 class="font-medium text-text-primary mb-2">详细信息:</h4>';
+            detailsHTML += '<pre class="bg-gray-50 p-3 rounded-lg text-sm text-text-primary overflow-x-auto">';
+            detailsHTML += JSON.stringify(log.rawDetails, null, 2);
+            detailsHTML += '</pre>';
+            detailsHTML += '</div>';
+
+            detailsHTML += '</div>';
+            detailContent.innerHTML = detailsHTML;
+
+            // 显示模态框
+            logDetailModal.classList.add('show');
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            logDetailModal.classList.remove('show');
+        }
+
+        // 全局函数，供HTML中使用
+        window.changePage = changePage;
+        window.showLogDetail = showLogDetail;
+        window.closeModal = closeModal;
+    </script>
+</body>
+</html>

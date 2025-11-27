@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心屿管理后台 - 个人中心</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-light': '#f8fafc',
+                        'bg-card': '#ffffff',
+                        'border-light': '#e5e7eb'
+                    },
+                    boxShadow: {
+                        'card': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: width 0.3s ease-in-out;
+        }
+        
+        .card-hover:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transform: translateY(-1px);
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .menu-item-active {
+            background-color: #f3f4f6;
+            border-right: 3px solid #6366f1;
+            color: #6366f1;
+        }
+        
+        .menu-item:hover {
+            background-color: #f9fafb;
+            color: #6366f1;
+        }
+        
+        .tab-active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .tab-inactive {
+            background-color: #f3f4f6;
+            color: #6b7280;
+        }
+        
+        .tab-inactive:hover {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+        
+        .form-input-focus:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+        
+        .notification-success {
+            background-color: #dcfce7;
+            color: #166534;
+            border-color: #bbf7d0;
+        }
+        
+        .notification-error {
+            background-color: #fef2f2;
+            color: #991b1b;
+            border-color: #fecaca;
+        }
+    </style>
+</head>
+<body class="bg-bg-light min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- 左侧：Logo和菜单切换 -->
+            <div class="flex items-center space-x-4">
+                <button id="sidebar-toggle" class="p-2 rounded-lg hover:bg-gray-100 lg:hidden">
+                    <i class="fas fa-bars text-gray-600"></i>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-heart text-white text-sm"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-text-primary">心屿管理后台</h1>
+                </div>
+            </div>
+            
+            <!-- 中间：搜索框 -->
+            <div id="global-search" class="hidden md:flex flex-1 max-w-md mx-8">
+                <div class="relative w-full">
+                    <input type="text" placeholder="搜索用户、内容..." 
+                           class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧：通知和用户 -->
+            <div class="flex items-center space-x-4">
+                <button id="notification-btn" class="relative p-2 rounded-lg hover:bg-gray-100">
+                    <i class="fas fa-bell text-gray-600"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <img src="https://s.coze.cn/image/gzpYxLNNKDw/" 
+                         alt="管理员头像" class="w-8 h-8 rounded-full" data-category="人物">
+                    <span class="hidden md:block text-sm font-medium text-text-primary">管理员</span>
+                    <button id="user-menu-btn" class="p-1 rounded-lg hover:bg-gray-100">
+                        <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 左侧菜单 -->
+    <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-60 bg-white border-r border-border-light sidebar-transition z-40 lg:translate-x-0 -translate-x-full">
+        <nav class="p-4 space-y-2">
+            <a href="P-DASHBOARD.html" id="nav-dashboard" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-tachometer-alt w-5"></i>
+                <span>仪表盘</span>
+            </a>
+            <a href="P-USER_MANAGEMENT.html" id="nav-user-management" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-users w-5"></i>
+                <span>用户管理</span>
+            </a>
+            <a href="P-CONTENT_MANAGEMENT.html" id="nav-content-management" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-file-alt w-5"></i>
+                <span>资料库管理</span>
+            </a>
+            <a href="P-CONTENT_REVIEW.html" id="nav-content-review" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-moderator-tools w-5"></i>
+                <span>内容审核</span>
+            </a>
+            <a href="P-DATA_ANALYTICS.html" id="nav-data-analytics" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-chart-line w-5"></i>
+                <span>数据分析</span>
+            </a>
+            <a href="P-SYSTEM_SETTINGS.html" id="nav-system-settings" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-cog w-5"></i>
+                <span>系统设置</span>
+            </a>
+            <a href="P-OPERATION_LOG.html" id="nav-operation-log" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-history w-5"></i>
+                <span>操作日志</span>
+            </a>
+            <a href="#" id="nav-personal-center" class="menu-item menu-item-active flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium">
+                <i class="fas fa-user w-5"></i>
+                <span>个人中心</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main id="main-content" class="lg:ml-60 pt-16 min-h-screen">
+        <div class="p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-text-primary">个人中心</h2>
+                        <nav class="flex items-center space-x-2 text-sm text-text-secondary mt-1">
+                            <span>首页</span>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                            <span>个人中心</span>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 通知消息 -->
+            <div id="notification" class="mb-6 hidden">
+                <div class="flex items-center p-4 border rounded-lg">
+                    <i class="fas fa-check-circle mr-3"></i>
+                    <span id="notification-text"></span>
+                </div>
+            </div>
+
+            <!-- 二级导航标签页 -->
+            <div id="tab-navigation" class="mb-6">
+                <div class="flex space-x-4" role="tablist">
+                    <button id="tab-basic-info" class="px-6 py-3 text-sm font-medium rounded-lg focus:outline-none tab-active" role="tab" aria-controls="basic-info-content">
+                        <i class="fas fa-user mr-2"></i>基本资料
+                    </button>
+                    <button id="tab-account-security" class="px-6 py-3 text-sm font-medium rounded-lg focus:outline-none tab-inactive" role="tab" aria-controls="account-security-content">
+                        <i class="fas fa-shield-alt mr-2"></i>账号安全
+                    </button>
+                </div>
+            </div>
+
+            <!-- 基本资料内容 -->
+            <div id="basic-info-content" class="tab-content">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <h3 class="text-lg font-semibold text-text-primary mb-6">基本资料</h3>
+                    
+                    <form id="basic-info-form" class="space-y-6">
+                        <!-- 头像设置 -->
+                        <div class="space-y-2">
+                            <label class="block text-sm font-medium text-text-primary">头像</label>
+                            <div class="flex items-center space-x-4">
+                                <img id="current-avatar" src="https://s.coze.cn/image/GZbQbfIHQpQ/" 
+                                     alt="当前头像" class="w-16 h-16 rounded-full" data-category="人物">
+                                <div class="space-y-2">
+                                    <button type="button" id="change-avatar-btn" class="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-text-secondary hover:bg-gray-50">
+                                        <i class="fas fa-camera mr-2"></i>更换头像
+                                    </button>
+                                    <p class="text-xs text-text-secondary">支持JPG、PNG格式，文件大小不超过2MB</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 用户名 -->
+                        <div class="space-y-2">
+                            <label for="username" class="block text-sm font-medium text-text-primary">用户名 *</label>
+                            <input type="text" id="username" name="username" 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus" 
+                                   value="admin" required>
+                        </div>
+
+                        <!-- 邮箱 -->
+                        <div class="space-y-2">
+                            <label for="email" class="block text-sm font-medium text-text-primary">邮箱 *</label>
+                            <input type="email" id="email" name="email" 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus" 
+                                   value="admin@example.com" required>
+                        </div>
+
+                        <!-- 真实姓名 -->
+                        <div class="space-y-2">
+                            <label for="real-name" class="block text-sm font-medium text-text-primary">真实姓名</label>
+                            <input type="text" id="real-name" name="real-name" 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus" 
+                                   value="张三">
+                        </div>
+
+                        <!-- 联系电话 -->
+                        <div class="space-y-2">
+                            <label for="phone" class="block text-sm font-medium text-text-primary">联系电话</label>
+                            <input type="tel" id="phone" name="phone" 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus" 
+                                   value="138****8888">
+                        </div>
+
+                        <!-- 角色 -->
+                        <div class="space-y-2">
+                            <label class="block text-sm font-medium text-text-primary">角色</label>
+                            <div class="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg">
+                                <span class="text-sm text-text-primary">超级管理员</span>
+                            </div>
+                        </div>
+
+                        <!-- 注册时间 -->
+                        <div class="space-y-2">
+                            <label class="block text-sm font-medium text-text-primary">注册时间</label>
+                            <div class="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg">
+                                <span class="text-sm text-text-secondary">2024-01-15 10:30:00</span>
+                            </div>
+                        </div>
+
+                        <!-- 操作按钮 -->
+                        <div class="flex items-center space-x-4 pt-4">
+                            <button type="submit" class="px-6 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-dark">
+                                <i class="fas fa-save mr-2"></i>保存修改
+                            </button>
+                            <button type="button" id="cancel-basic-info" class="px-6 py-2 border border-gray-300 rounded-lg text-sm font-medium text-text-secondary hover:bg-gray-50">
+                                取消
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 账号安全内容 -->
+            <div id="account-security-content" class="tab-content hidden">
+                <div class="bg-white rounded-xl shadow-card p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-text-primary mb-6">修改密码</h3>
+                    
+                    <form id="change-password-form" class="space-y-6">
+                        <!-- 当前密码 -->
+                        <div class="space-y-2">
+                            <label for="current-password" class="block text-sm font-medium text-text-primary">当前密码 *</label>
+                            <input type="password" id="current-password" name="current-password" 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus" 
+                                   placeholder="请输入当前密码" required>
+                        </div>
+
+                        <!-- 新密码 -->
+                        <div class="space-y-2">
+                            <label for="new-password" class="block text-sm font-medium text-text-primary">新密码 *</label>
+                            <input type="password" id="new-password" name="new-password" 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus" 
+                                   placeholder="请输入新密码" required>
+                            <p class="text-xs text-text-secondary">密码长度6-20位，建议包含字母、数字和特殊字符</p>
+                        </div>
+
+                        <!-- 确认新密码 -->
+                        <div class="space-y-2">
+                            <label for="confirm-password" class="block text-sm font-medium text-text-primary">确认新密码 *</label>
+                            <input type="password" id="confirm-password" name="confirm-password" 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg form-input-focus" 
+                                   placeholder="请再次输入新密码" required>
+                        </div>
+
+                        <!-- 操作按钮 -->
+                        <div class="flex items-center space-x-4 pt-4">
+                            <button type="submit" class="px-6 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-dark">
+                                <i class="fas fa-key mr-2"></i>修改密码
+                            </button>
+                            <button type="button" id="cancel-password-change" class="px-6 py-2 border border-gray-300 rounded-lg text-sm font-medium text-text-secondary hover:bg-gray-50">
+                                取消
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 登录历史 -->
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <h3 class="text-lg font-semibold text-text-primary mb-6">登录历史</h3>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b border-gray-200">
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">登录时间</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">IP地址</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">登录设备</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">登录状态</th>
+                                </tr>
+                            </thead>
+                            <tbody id="login-history-tbody">
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4 text-sm text-text-primary">2024-03-15 14:30:25</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">192.168.1.100</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">Windows 10, Chrome 122.0</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">成功</span>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4 text-sm text-text-primary">2024-03-14 09:15:42</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">192.168.1.101</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">macOS Monterey, Safari 16.1</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">成功</span>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4 text-sm text-text-primary">2024-03-13 16:22:18</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">192.168.1.102</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">Linux, Firefox 121.0</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">成功</span>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4 text-sm text-text-primary">2024-03-12 20:45:33</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">192.168.1.103</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">Windows 10, Edge 122.0</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">失败</span>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50">
+                                    <td class="py-3 px-4 text-sm text-text-primary">2024-03-11 11:08:55</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">192.168.1.104</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">macOS Monterey, Chrome 122.0</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">成功</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 分页 -->
+                    <div class="flex items-center justify-between mt-6">
+                        <div class="text-sm text-text-secondary">
+                            显示 1-5 条，共 23 条记录
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button class="px-3 py-1 border border-gray-300 rounded text-sm text-text-secondary hover:bg-gray-50" disabled>
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <button class="px-3 py-1 bg-primary text-white rounded text-sm">1</button>
+                            <button class="px-3 py-1 border border-gray-300 rounded text-sm text-text-secondary hover:bg-gray-50">2</button>
+                            <button class="px-3 py-1 border border-gray-300 rounded text-sm text-text-secondary hover:bg-gray-50">3</button>
+                            <button class="px-3 py-1 border border-gray-300 rounded text-sm text-text-secondary hover:bg-gray-50">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 侧边栏遮罩层 -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden hidden"></div>
+
+    <!-- 修改密码弹窗 -->
+    <div id="password-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-lg w-full max-w-md">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">修改密码</h3>
+                        <button id="close-password-modal" class="p-1 rounded hover:bg-gray-100">
+                            <i class="fas fa-times text-gray-400"></i>
+                        </button>
+                    </div>
+                    
+                    <form id="password-modal-form" class="space-y-4">
+                        <div class="space-y-2">
+                            <label for="modal-current-password" class="block text-sm font-medium text-text-primary">当前密码 *</label>
+                            <input type="password" id="modal-current-password" name="current-password" 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg form-input-focus" 
+                                   placeholder="请输入当前密码" required>
+                        </div>
+                        
+                        <div class="space-y-2">
+                            <label for="modal-new-password" class="block text-sm font-medium text-text-primary">新密码 *</label>
+                            <input type="password" id="modal-new-password" name="new-password" 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg form-input-focus" 
+                                   placeholder="请输入新密码" required>
+                        </div>
+                        
+                        <div class="space-y-2">
+                            <label for="modal-confirm-password" class="block text-sm font-medium text-text-primary">确认新密码 *</label>
+                            <input type="password" id="modal-confirm-password" name="confirm-password" 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg form-input-focus" 
+                                   placeholder="请再次输入新密码" required>
+                        </div>
+                        
+                        <div class="flex items-center space-x-3 pt-4">
+                            <button type="submit" class="flex-1 px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-dark">
+                                <i class="fas fa-key mr-2"></i>修改密码
+                            </button>
+                            <button type="button" id="cancel-password-modal" class="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-text-secondary hover:bg-gray-50">
+                                取消
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 侧边栏切换
+            const sidebarToggle = document.querySelector('#sidebar-toggle');
+            const sidebar = document.querySelector('#sidebar');
+            const sidebarOverlay = document.querySelector('#sidebar-overlay');
+
+            sidebarToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('-translate-x-full');
+                sidebarOverlay.classList.toggle('hidden');
+            });
+
+            sidebarOverlay.addEventListener('click', () => {
+                sidebar.classList.add('-translate-x-full');
+                sidebarOverlay.classList.add('hidden');
+            });
+
+            // 用户菜单切换
+            const userMenuBtn = document.querySelector('#user-menu-btn');
+            userMenuBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                // 这里可以添加用户菜单下拉逻辑
+            });
+
+            // 通知按钮点击
+            const notificationBtn = document.querySelector('#notification-btn');
+            notificationBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                // 这里可以添加通知面板逻辑
+            });
+
+            // 标签页切换
+            const tabs = document.querySelectorAll('[role="tab"]');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // 隐藏所有内容
+                    document.querySelectorAll('.tab-content').forEach(content => {
+                        content.classList.add('hidden');
+                    });
+                    
+                    // 重置所有标签样式
+                    tabs.forEach(t => {
+                        t.classList.remove('tab-active');
+                        t.classList.add('tab-inactive');
+                    });
+                    
+                    // 显示当前标签内容
+                    const contentId = this.getAttribute('aria-controls');
+                    document.querySelector(`#${contentId}`).classList.remove('hidden');
+                    
+                    // 设置当前标签样式
+                    this.classList.remove('tab-inactive');
+                    this.classList.add('tab-active');
+                });
+            });
+
+            // 显示通知消息
+            function showNotification(message, type = 'success') {
+                const notification = document.querySelector('#notification');
+                const notificationText = document.querySelector('#notification-text');
+                
+                notificationText.textContent = message;
+                notification.classList.remove('hidden');
+                
+                if (type === 'success') {
+                    notification.classList.remove('notification-error');
+                    notification.classList.add('notification-success');
+                } else {
+                    notification.classList.remove('notification-success');
+                    notification.classList.add('notification-error');
+                }
+                
+                // 3秒后自动隐藏
+                setTimeout(() => {
+                    notification.classList.add('hidden');
+                }, 3000);
+            }
+
+            // 基本资料表单提交
+            document.querySelector('#basic-info-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(this);
+                const username = formData.get('username');
+                const email = formData.get('email');
+                const realName = formData.get('real-name');
+                const phone = formData.get('phone');
+                
+                // 模拟保存操作
+                setTimeout(() => {
+                    showNotification('基本资料修改成功！');
+                }, 500);
+            });
+
+            // 取消基本资料修改
+            document.querySelector('#cancel-basic-info').addEventListener('click', function() {
+                // 重置表单为原始数据
+                document.querySelector('#username').value = 'admin';
+                document.querySelector('#email').value = 'admin@example.com';
+                document.querySelector('#real-name').value = '张三';
+                document.querySelector('#phone').value = '138****8888';
+            });
+
+            // 修改密码表单提交
+            document.querySelector('#change-password-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const currentPassword = document.querySelector('#current-password').value;
+                const newPassword = document.querySelector('#new-password').value;
+                const confirmPassword = document.querySelector('#confirm-password').value;
+                
+                if (newPassword !== confirmPassword) {
+                    showNotification('新密码和确认密码不一致！', 'error');
+                    return;
+                }
+                
+                if (newPassword.length < 6) {
+                    showNotification('密码长度不能少于6位！', 'error');
+                    return;
+                }
+                
+                // 模拟密码修改操作
+                setTimeout(() => {
+                    showNotification('密码修改成功！');
+                    // 清空表单
+                    this.reset();
+                }, 500);
+            });
+
+            // 取消密码修改
+            document.querySelector('#cancel-password-change').addEventListener('click', function() {
+                document.querySelector('#change-password-form').reset();
+            });
+
+            // 更换头像
+            document.querySelector('#change-avatar-btn').addEventListener('click', function() {
+                console.log('需要调用第三方接口实现头像上传功能');
+                // 注释：此功能需要文件上传API，在原型阶段仅做UI展示
+                showNotification('头像上传功能需要实际后端支持', 'error');
+            });
+
+            // 密码弹窗相关
+            const passwordModal = document.querySelector('#password-modal');
+            const closePasswordModal = document.querySelector('#close-password-modal');
+            const cancelPasswordModal = document.querySelector('#cancel-password-modal');
+            const passwordModalForm = document.querySelector('#password-modal-form');
+
+            // 密码弹窗表单提交
+            passwordModalForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const currentPassword = document.querySelector('#modal-current-password').value;
+                const newPassword = document.querySelector('#modal-new-password').value;
+                const confirmPassword = document.querySelector('#modal-confirm-password').value;
+                
+                if (newPassword !== confirmPassword) {
+                    showNotification('新密码和确认密码不一致！', 'error');
+                    return;
+                }
+                
+                if (newPassword.length < 6) {
+                    showNotification('密码长度不能少于6位！', 'error');
+                    return;
+                }
+                
+                // 模拟密码修改操作
+                setTimeout(() => {
+                    passwordModal.classList.add('hidden');
+                    showNotification('密码修改成功！');
+                    passwordModalForm.reset();
+                }, 500);
+            });
+
+            // 关闭密码弹窗
+            closePasswordModal.addEventListener('click', function() {
+                passwordModal.classList.add('hidden');
+                passwordModalForm.reset();
+            });
+
+            cancelPasswordModal.addEventListener('click', function() {
+                passwordModal.classList.add('hidden');
+                passwordModalForm.reset();
+            });
+
+            // 点击弹窗外部关闭
+            passwordModal.addEventListener('click', function(e) {
+                if (e.target === passwordModal) {
+                    passwordModal.classList.add('hidden');
+                    passwordModalForm.reset();
+                }
+            });
+
+            // 导航链接点击事件
+            document.querySelector('#nav-dashboard').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DASHBOARD.html';
+            });
+
+            document.querySelector('#nav-user-management').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-USER_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-content-review').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-CONTENT_REVIEW.html';
+            });
+
+            document.querySelector('#nav-data-analytics').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DATA_ANALYTICS.html';
+            });
+
+            document.querySelector('#nav-system-settings').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-SYSTEM_SETTINGS.html';
+            });
+
+            document.querySelector('#nav-operation-log').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-OPERATION_LOG.html';
+            });
+
+            // 当前页面导航点击无需操作
+            document.querySelector('#nav-personal-center').addEventListener('click', function(e) {
+                e.preventDefault();
+            });
+        });
+    </script>
+</body>
+</html>

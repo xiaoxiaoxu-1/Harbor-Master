@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心屿管理后台 - 系统设置</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-light': '#f8fafc',
+                        'bg-card': '#ffffff',
+                        'border-light': '#e5e7eb'
+                    },
+                    boxShadow: {
+                        'card': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: width 0.3s ease-in-out;
+        }
+        
+        .card-hover:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transform: translateY(-1px);
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .menu-item-active {
+            background-color: #f3f4f6;
+            border-right: 3px solid #6366f1;
+            color: #6366f1;
+        }
+        
+        .menu-item:hover {
+            background-color: #f9fafb;
+            color: #6366f1;
+        }
+        
+        .tab-active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .tab-inactive {
+            background-color: #f3f4f6;
+            color: #6b7280;
+        }
+        
+        .tab-inactive:hover {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+        
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+        
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: #6366f1;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+    </style>
+</head>
+<body class="bg-bg-light min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- 左侧：Logo和菜单切换 -->
+            <div class="flex items-center space-x-4">
+                <button id="sidebar-toggle" class="p-2 rounded-lg hover:bg-gray-100 lg:hidden">
+                    <i class="fas fa-bars text-gray-600"></i>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-heart text-white text-sm"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-text-primary">心屿管理后台</h1>
+                </div>
+            </div>
+            
+            <!-- 中间：搜索框 -->
+            <div id="global-search" class="hidden md:flex flex-1 max-w-md mx-8">
+                <div class="relative w-full">
+                    <input type="text" placeholder="搜索用户、内容..." 
+                           class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧：通知和用户 -->
+            <div class="flex items-center space-x-4">
+                <button id="notification-btn" class="relative p-2 rounded-lg hover:bg-gray-100">
+                    <i class="fas fa-bell text-gray-600"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <img src="https://s.coze.cn/image/COJ_6gK1HVQ/" 
+                         alt="管理员头像" class="w-8 h-8 rounded-full" data-category="人物">
+                    <span class="hidden md:block text-sm font-medium text-text-primary">管理员</span>
+                    <button id="user-menu-btn" class="p-1 rounded-lg hover:bg-gray-100">
+                        <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 左侧菜单 -->
+    <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-60 bg-white border-r border-border-light sidebar-transition z-40 lg:translate-x-0 -translate-x-full">
+        <nav class="p-4 space-y-2">
+            <a href="P-DASHBOARD.html" id="nav-dashboard" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-tachometer-alt w-5"></i>
+                <span>仪表盘</span>
+            </a>
+            <a href="P-USER_MANAGEMENT.html" id="nav-user-management" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-users w-5"></i>
+                <span>用户管理</span>
+            </a>
+            <a href="P-CONTENT_MANAGEMENT.html" id="nav-content-management" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-file-alt w-5"></i>
+                <span>资料库管理</span>
+            </a>
+            <a href="P-CONTENT_REVIEW.html" id="nav-content-review" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-moderator-tools w-5"></i>
+                <span>内容审核</span>
+            </a>
+            <a href="P-DATA_ANALYTICS.html" id="nav-data-analytics" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-chart-line w-5"></i>
+                <span>数据分析</span>
+            </a>
+            <a href="#" id="nav-system-settings" class="menu-item menu-item-active flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium">
+                <i class="fas fa-cog w-5"></i>
+                <span>系统设置</span>
+            </a>
+            <a href="P-OPERATION_LOG.html" id="nav-operation-log" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-history w-5"></i>
+                <span>操作日志</span>
+            </a>
+            <a href="P-PERSONAL_CENTER.html" id="nav-personal-center" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-user w-5"></i>
+                <span>个人中心</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main id="main-content" class="lg:ml-60 pt-16 min-h-screen">
+        <div class="p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-text-primary">系统设置</h2>
+                        <nav class="flex items-center space-x-2 text-sm text-text-secondary mt-1">
+                            <span>首页</span>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                            <span>系统设置</span>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 二级导航/标签页 -->
+            <div id="settings-tabs" class="flex space-x-4 mb-6" role="tablist">
+                <button id="tab-permissions" class="px-4 py-2 text-sm font-medium rounded-lg focus:outline-none tab-active" role="tab" aria-controls="permissions-content">
+                    权限管理
+                </button>
+                <button id="tab-parameters" class="px-4 py-2 text-sm font-medium rounded-lg focus:outline-none tab-inactive" role="tab" aria-controls="parameters-content">
+                    系统参数配置
+                </button>
+                <button id="tab-notifications" class="px-4 py-2 text-sm font-medium rounded-lg focus:outline-none tab-inactive" role="tab" aria-controls="notifications-content">
+                    通知模板管理
+                </button>
+                <button id="tab-backup" class="px-4 py-2 text-sm font-medium rounded-lg focus:outline-none tab-inactive" role="tab" aria-controls="backup-content">
+                    数据备份恢复
+                </button>
+                <button id="tab-sensitive-words" class="px-4 py-2 text-sm font-medium rounded-lg focus:outline-none tab-inactive" role="tab" aria-controls="sensitive-words-content">
+                    敏感词管理
+                </button>
+            </div>
+
+            <!-- 权限管理内容 -->
+            <div id="permissions-content" class="tab-content">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">管理员列表</h3>
+                        <button id="add-admin-btn" class="px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-dark">
+                            <i class="fas fa-plus mr-2"></i>添加管理员
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b border-gray-200">
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">用户名</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">邮箱</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">角色</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">最后登录</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-list">
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4">
+                                        <div class="flex items-center space-x-3">
+                                            <img src="https://s.coze.cn/image/X4aURPVaMJM/" 
+                                                 alt="管理员头像" class="w-8 h-8 rounded-full" data-category="人物">
+                                            <span class="text-sm font-medium text-text-primary">admin</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">admin@example.com</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-primary bg-opacity-10 text-primary text-xs rounded-full">超级管理员</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">2024-01-15 14:30</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button class="edit-admin-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="admin1">编辑</button>
+                                            <button class="delete-admin-btn px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200" data-id="admin1">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4">
+                                        <div class="flex items-center space-x-3">
+                                            <img src="https://s.coze.cn/image/awJhgzVoocA/" 
+                                                 alt="内容审核员头像" class="w-8 h-8 rounded-full" data-category="人物">
+                                            <span class="text-sm font-medium text-text-primary">content_moderator</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">moderator@example.com</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-secondary bg-opacity-10 text-secondary text-xs rounded-full">资料库管理员</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">2024-01-15 13:45</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button class="edit-admin-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="admin2">编辑</button>
+                                            <button class="delete-admin-btn px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200" data-id="admin2">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4">
+                                        <div class="flex items-center space-x-3">
+                                            <img src="https://s.coze.cn/image/SGjdtN-CIww/" 
+                                                 alt="数据分析员头像" class="w-8 h-8 rounded-full" data-category="人物">
+                                            <span class="text-sm font-medium text-text-primary">data_analyst</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">analyst@example.com</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-tertiary bg-opacity-10 text-tertiary text-xs rounded-full">数据分析员</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">2024-01-15 12:20</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button class="edit-admin-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="admin3">编辑</button>
+                                            <button class="delete-admin-btn px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200" data-id="admin3">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 系统参数配置内容 -->
+            <div id="parameters-content" class="tab-content hidden">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <h3 class="text-lg font-semibold text-text-primary mb-6">系统参数配置</h3>
+                    <form id="system-params-form" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="max-users" class="block text-sm font-medium text-text-primary mb-2">最大用户数</label>
+                                <input type="number" id="max-users" name="max-users" value="5000" 
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                            <div>
+                                <label for="post-limit" class="block text-sm font-medium text-text-primary mb-2">每日发帖限制</label>
+                                <input type="number" id="post-limit" name="post-limit" value="10" 
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="comment-limit" class="block text-sm font-medium text-text-primary mb-2">每日评论限制</label>
+                                <input type="number" id="comment-limit" name="comment-limit" value="20" 
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                            <div>
+                                <label for="ai-chat-limit" class="block text-sm font-medium text-text-primary mb-2">AI聊天次数限制</label>
+                                <input type="number" id="ai-chat-limit" name="ai-chat-limit" value="50" 
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-4">
+                            <h4 class="text-md font-medium text-text-primary">功能开关</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-text-primary">匿名发帖功能</span>
+                                    <label class="switch">
+                                        <input type="checkbox" id="anonymous-posting" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-text-primary">AI伴侣功能</span>
+                                    <label class="switch">
+                                        <input type="checkbox" id="ai-companion" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-text-primary">内容审核功能</span>
+                                    <label class="switch">
+                                        <input type="checkbox" id="content-review" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-text-primary">用户注册审核</span>
+                                    <label class="switch">
+                                        <input type="checkbox" id="user-registration-review" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-end space-x-3 pt-4">
+                            <button type="button" id="reset-params-btn" class="px-4 py-2 border border-gray-300 text-text-secondary rounded-lg hover:bg-gray-50">
+                                重置
+                            </button>
+                            <button type="submit" id="save-params-btn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark">
+                                保存设置
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 通知模板管理内容 -->
+            <div id="notifications-content" class="tab-content hidden">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">通知模板列表</h3>
+                        <button id="add-notification-btn" class="px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-dark">
+                            <i class="fas fa-plus mr-2"></i>添加模板
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b border-gray-200">
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">模板名称</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">模板类型</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">状态</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">更新时间</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="notification-list">
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4 text-sm font-medium text-text-primary">用户注册成功通知</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">邮件</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">启用</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">2024-01-15 10:30</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button class="edit-notification-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="template1">编辑</button>
+                                            <button class="delete-notification-btn px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200" data-id="template1">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4 text-sm font-medium text-text-primary">帖子审核结果通知</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">站内信</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">启用</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">2024-01-15 09:15</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button class="edit-notification-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="template2">编辑</button>
+                                            <button class="delete-notification-btn px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200" data-id="template2">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4 text-sm font-medium text-text-primary">账号封禁通知</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">邮件</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-yellow-100 text-yellow-700 text-xs rounded-full">禁用</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">2024-01-14 16:45</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button class="edit-notification-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="template3">编辑</button>
+                                            <button class="delete-notification-btn px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200" data-id="template3">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据备份恢复内容 -->
+            <div id="backup-content" class="tab-content hidden">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-semibold text-text-primary">数据备份管理</h3>
+                        <button id="manual-backup-btn" class="px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-dark">
+                            <i class="fas fa-database mr-2"></i>手动备份
+                        </button>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <h4 class="text-md font-medium text-text-primary mb-3">备份设置</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-text-primary mb-2">自动备份频率</label>
+                                <select id="backup-frequency" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    <option value="daily">每日</option>
+                                    <option value="weekly" selected>每周</option>
+                                    <option value="monthly">每月</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-text-primary mb-2">备份保留数量</label>
+                                <input type="number" id="backup-retention" value="30" 
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-text-primary mb-2">备份存储位置</label>
+                                <select id="backup-location" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    <option value="local">本地存储</option>
+                                    <option value="cloud" selected>云端存储</option>
+                                    <option value="both">本地+云端</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 class="text-md font-medium text-text-primary mb-3">备份历史</h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead>
+                                    <tr class="border-b border-gray-200">
+                                        <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">备份时间</th>
+                                        <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">备份类型</th>
+                                        <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">文件大小</th>
+                                        <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">状态</th>
+                                        <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="backup-list">
+                                    <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                        <td class="py-3 px-4 text-sm text-text-primary">2024-01-15 02:00</td>
+                                        <td class="py-3 px-4 text-sm text-text-secondary">自动备份</td>
+                                        <td class="py-3 px-4 text-sm text-text-secondary">256 MB</td>
+                                        <td class="py-3 px-4">
+                                            <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">成功</span>
+                                        </td>
+                                        <td class="py-3 px-4">
+                                            <div class="flex space-x-2">
+                                                <button class="download-backup-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="backup1">下载</button>
+                                                <button class="restore-backup-btn px-3 py-1 text-xs bg-warning bg-opacity-10 text-warning rounded hover:bg-warning hover:text-white" data-id="backup1">恢复</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                        <td class="py-3 px-4 text-sm text-text-primary">2024-01-08 02:00</td>
+                                        <td class="py-3 px-4 text-sm text-text-secondary">自动备份</td>
+                                        <td class="py-3 px-4 text-sm text-text-secondary">245 MB</td>
+                                        <td class="py-3 px-4">
+                                            <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">成功</span>
+                                        </td>
+                                        <td class="py-3 px-4">
+                                            <div class="flex space-x-2">
+                                                <button class="download-backup-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="backup2">下载</button>
+                                                <button class="restore-backup-btn px-3 py-1 text-xs bg-warning bg-opacity-10 text-warning rounded hover:bg-warning hover:text-white" data-id="backup2">恢复</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                        <td class="py-3 px-4 text-sm text-text-primary">2024-01-01 02:00</td>
+                                        <td class="py-3 px-4 text-sm text-text-secondary">自动备份</td>
+                                        <td class="py-3 px-4 text-sm text-text-secondary">230 MB</td>
+                                        <td class="py-3 px-4">
+                                            <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">成功</span>
+                                        </td>
+                                        <td class="py-3 px-4">
+                                            <div class="flex space-x-2">
+                                                <button class="download-backup-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="backup3">下载</button>
+                                                <button class="restore-backup-btn px-3 py-1 text-xs bg-warning bg-opacity-10 text-warning rounded hover:bg-warning hover:text-white" data-id="backup3">恢复</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 敏感词管理内容 -->
+            <div id="sensitive-words-content" class="tab-content hidden">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">敏感词管理</h3>
+                        <div class="flex space-x-3">
+                            <button id="add-sensitive-word-btn" class="px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-dark">
+                                <i class="fas fa-plus mr-2"></i>添加敏感词
+                            </button>
+                            <button id="import-sensitive-words-btn" class="px-4 py-2 border border-gray-300 text-text-secondary text-sm font-medium rounded-lg hover:bg-gray-50">
+                                <i class="fas fa-upload mr-2"></i>批量导入
+                            </button>
+                            <button id="export-sensitive-words-btn" class="px-4 py-2 border border-gray-300 text-text-secondary text-sm font-medium rounded-lg hover:bg-gray-50">
+                                <i class="fas fa-download mr-2"></i>批量导出
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="flex space-x-3">
+                            <input type="text" id="sensitive-word-search" placeholder="搜索敏感词..." 
+                                   class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <select id="sensitive-word-type-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <option value="">全部类型</option>
+                                <option value="political">政治</option>
+                                <option value="pornographic">色情</option>
+                                <option value="abusive">辱骂</option>
+                                <option value="violent">暴力</option>
+                                <option value="spam">垃圾信息</option>
+                            </select>
+                            <button id="search-sensitive-words-btn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark">
+                                <i class="fas fa-search"></i>
+                            </button>
+                            <button id="reset-sensitive-words-search-btn" class="px-4 py-2 border border-gray-300 text-text-secondary rounded-lg hover:bg-gray-50">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b border-gray-200">
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">敏感词</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">类型</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">操作</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">添加时间</th>
+                                    <th class="text-left py-3 px-4 text-sm font-medium text-text-secondary">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sensitive-words-list">
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4 text-sm font-medium text-text-primary">敏感词1</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full">政治</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">屏蔽</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">2024-01-15 10:30</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button class="edit-sensitive-word-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="word1">编辑</button>
+                                            <button class="delete-sensitive-word-btn px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200" data-id="word1">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4 text-sm font-medium text-text-primary">敏感词2</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-pink-100 text-pink-700 text-xs rounded-full">色情</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">替换</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">2024-01-15 09:15</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button class="edit-sensitive-word-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="word2">编辑</button>
+                                            <button class="delete-sensitive-word-btn px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200" data-id="word2">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4 text-sm font-medium text-text-primary">敏感词3</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-orange-100 text-orange-700 text-xs rounded-full">辱骂</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">屏蔽</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">2024-01-14 16:45</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button class="edit-sensitive-word-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="word3">编辑</button>
+                                            <button class="delete-sensitive-word-btn px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200" data-id="word3">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4 text-sm font-medium text-text-primary">敏感词4</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded-full">暴力</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">替换</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">2024-01-14 15:20</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button class="edit-sensitive-word-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="word4">编辑</button>
+                                            <button class="delete-sensitive-word-btn px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200" data-id="word4">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4 text-sm font-medium text-text-primary">敏感词5</td>
+                                    <td class="py-3 px-4">
+                                        <span class="px-2 py-1 bg-yellow-100 text-yellow-700 text-xs rounded-full">垃圾信息</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">屏蔽</td>
+                                    <td class="py-3 px-4 text-sm text-text-secondary">2024-01-13 14:10</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button class="edit-sensitive-word-btn px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" data-id="word5">编辑</button>
+                                            <button class="delete-sensitive-word-btn px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200" data-id="word5">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 侧边栏遮罩层 -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden hidden"></div>
+
+    <!-- 添加管理员弹窗 -->
+    <div id="add-admin-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop fixed inset-0"></div>
+        <div class="fixed inset-0 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-md w-full">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">添加管理员</h3>
+                        <button id="close-add-admin-modal" class="p-1 rounded-lg hover:bg-gray-100">
+                            <i class="fas fa-times text-gray-400"></i>
+                        </button>
+                    </div>
+                    <form id="add-admin-form" class="space-y-4">
+                        <div>
+                            <label for="admin-username" class="block text-sm font-medium text-text-primary mb-2">用户名</label>
+                            <input type="text" id="admin-username" name="username" required
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <div>
+                            <label for="admin-email" class="block text-sm font-medium text-text-primary mb-2">邮箱</label>
+                            <input type="email" id="admin-email" name="email" required
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <div>
+                            <label for="admin-role" class="block text-sm font-medium text-text-primary mb-2">角色</label>
+                            <select id="admin-role" name="role" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <option value="">请选择角色</option>
+                                <option value="super_admin">超级管理员</option>
+                                <option value="content_admin">资料库管理员</option>
+                                <option value="data_analyst">数据分析员</option>
+                            </select>
+                        </div>
+                        <div class="flex space-x-3 pt-4">
+                            <button type="button" id="cancel-add-admin" class="flex-1 px-4 py-2 border border-gray-300 text-text-secondary rounded-lg hover:bg-gray-50">
+                                取消
+                            </button>
+                            <button type="submit" class="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark">
+                                添加
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑管理员弹窗 -->
+    <div id="edit-admin-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop fixed inset-0"></div>
+        <div class="fixed inset-0 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-md w-full">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">编辑管理员</h3>
+                        <button id="close-edit-admin-modal" class="p-1 rounded-lg hover:bg-gray-100">
+                            <i class="fas fa-times text-gray-400"></i>
+                        </button>
+                    </div>
+                    <form id="edit-admin-form" class="space-y-4">
+                        <input type="hidden" id="edit-admin-id" name="id">
+                        <div>
+                            <label for="edit-admin-username" class="block text-sm font-medium text-text-primary mb-2">用户名</label>
+                            <input type="text" id="edit-admin-username" name="username" required
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <div>
+                            <label for="edit-admin-email" class="block text-sm font-medium text-text-primary mb-2">邮箱</label>
+                            <input type="email" id="edit-admin-email" name="email" required
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <div>
+                            <label for="edit-admin-role" class="block text-sm font-medium text-text-primary mb-2">角色</label>
+                            <select id="edit-admin-role" name="role" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <option value="">请选择角色</option>
+                                <option value="super_admin">超级管理员</option>
+                                <option value="content_admin">资料库管理员</option>
+                                <option value="data_analyst">数据分析员</option>
+                            </select>
+                        </div>
+                        <div class="flex space-x-3 pt-4">
+                            <button type="button" id="cancel-edit-admin" class="flex-1 px-4 py-2 border border-gray-300 text-text-secondary rounded-lg hover:bg-gray-50">
+                                取消
+                            </button>
+                            <button type="submit" class="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark">
+                                保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加通知模板弹窗 -->
+    <div id="add-notification-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop fixed inset-0"></div>
+        <div class="fixed inset-0 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">添加通知模板</h3>
+                        <button id="close-add-notification-modal" class="p-1 rounded-lg hover:bg-gray-100">
+                            <i class="fas fa-times text-gray-400"></i>
+                        </button>
+                    </div>
+                    <form id="add-notification-form" class="space-y-4">
+                        <div>
+                            <label for="notification-name" class="block text-sm font-medium text-text-primary mb-2">模板名称</label>
+                            <input type="text" id="notification-name" name="name" required
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <div>
+                            <label for="notification-type" class="block text-sm font-medium text-text-primary mb-2">模板类型</label>
+                            <select id="notification-type" name="type" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <option value="">请选择类型</option>
+                                <option value="email">邮件</option>
+                                <option value="message">站内信</option>
+                                <option value="sms">短信</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="notification-subject" class="block text-sm font-medium text-text-primary mb-2">主题</label>
+                            <input type="text" id="notification-subject" name="subject" required
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <div>
+                            <label for="notification-content" class="block text-sm font-medium text-text-primary mb-2">内容</label>
+                            <textarea id="notification-content" name="content" rows="6" required
+                                      class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                      placeholder="请输入通知内容，支持使用变量如 {{username}}, {{time}} 等"></textarea>
+                        </div>
+                        <div class="flex space-x-3 pt-4">
+                            <button type="button" id="cancel-add-notification" class="flex-1 px-4 py-2 border border-gray-300 text-text-secondary rounded-lg hover:bg-gray-50">
+                                取消
+                            </button>
+                            <button type="submit" class="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark">
+                                添加
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加敏感词弹窗 -->
+    <div id="add-sensitive-word-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop fixed inset-0"></div>
+        <div class="fixed inset-0 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-md w-full">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">添加敏感词</h3>
+                        <button id="close-add-sensitive-word-modal" class="p-1 rounded-lg hover:bg-gray-100">
+                            <i class="fas fa-times text-gray-400"></i>
+                        </button>
+                    </div>
+                    <form id="add-sensitive-word-form" class="space-y-4">
+                        <div>
+                            <label for="sensitive-word-text" class="block text-sm font-medium text-text-primary mb-2">敏感词</label>
+                            <input type="text" id="sensitive-word-text" name="word" required
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <div>
+                            <label for="sensitive-word-type" class="block text-sm font-medium text-text-primary mb-2">类型</label>
+                            <select id="sensitive-word-type" name="type" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <option value="">请选择类型</option>
+                                <option value="political">政治</option>
+                                <option value="pornographic">色情</option>
+                                <option value="abusive">辱骂</option>
+                                <option value="violent">暴力</option>
+                                <option value="spam">垃圾信息</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="sensitive-word-action" class="block text-sm font-medium text-text-primary mb-2">操作</label>
+                            <select id="sensitive-word-action" name="action" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <option value="">请选择操作</option>
+                                <option value="block">屏蔽</option>
+                                <option value="replace">替换</option>
+                            </select>
+                        </div>
+                        <div class="flex space-x-3 pt-4">
+                            <button type="button" id="cancel-add-sensitive-word" class="flex-1 px-4 py-2 border border-gray-300 text-text-secondary rounded-lg hover:bg-gray-50">
+                                取消
+                            </button>
+                            <button type="submit" class="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark">
+                                添加
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 确认删除弹窗 -->
+    <div id="confirm-delete-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop fixed inset-0"></div>
+        <div class="fixed inset-0 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-sm w-full">
+                <div class="p-6">
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-text-primary mb-2">确认删除</h3>
+                        <p id="delete-confirm-message" class="text-sm text-text-secondary mb-6">
+                            确定要删除这个项目吗？此操作无法撤销。
+                        </p>
+                        <div class="flex space-x-3">
+                            <button id="cancel-delete" class="flex-1 px-4 py-2 border border-gray-300 text-text-secondary rounded-lg hover:bg-gray-50">
+                                取消
+                            </button>
+                            <button id="confirm-delete" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                                删除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 手动备份确认弹窗 -->
+    <div id="confirm-backup-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop fixed inset-0"></div>
+        <div class="fixed inset-0 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-sm w-full">
+                <div class="p-6">
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-database text-blue-600 text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-text-primary mb-2">确认备份</h3>
+                        <p class="text-sm text-text-secondary mb-6">
+                            确定要进行手动备份吗？备份过程中可能会影响系统性能。
+                        </p>
+                        <div class="flex space-x-3">
+                            <button id="cancel-backup" class="flex-1 px-4 py-2 border border-gray-300 text-text-secondary rounded-lg hover:bg-gray-50">
+                                取消
+                            </button>
+                            <button id="confirm-backup" class="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark">
+                                确认备份
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 恢复数据确认弹窗 -->
+    <div id="confirm-restore-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop fixed inset-0"></div>
+        <div class="fixed inset-0 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-sm w-full">
+                <div class="p-6">
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-undo text-orange-600 text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-text-primary mb-2">确认恢复</h3>
+                        <p class="text-sm text-text-secondary mb-6">
+                            确定要恢复数据吗？此操作将覆盖当前数据，且无法撤销。
+                        </p>
+                        <div class="flex space-x-3">
+                            <button id="cancel-restore" class="flex-1 px-4 py-2 border border-gray-300 text-text-secondary rounded-lg hover:bg-gray-50">
+                                取消
+                            </button>
+                            <button id="confirm-restore" class="flex-1 px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700">
+                                确认恢复
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 侧边栏切换
+            const sidebarToggle = document.querySelector('#sidebar-toggle');
+            const sidebar = document.querySelector('#sidebar');
+            const sidebarOverlay = document.querySelector('#sidebar-overlay');
+
+            sidebarToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('-translate-x-full');
+                sidebarOverlay.classList.toggle('hidden');
+            });
+
+            sidebarOverlay.addEventListener('click', () => {
+                sidebar.classList.add('-translate-x-full');
+                sidebarOverlay.classList.add('hidden');
+            });
+
+            // 用户菜单切换
+            const userMenuBtn = document.querySelector('#user-menu-btn');
+            userMenuBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                // 这里可以添加用户菜单下拉逻辑
+            });
+
+            // 通知按钮点击
+            const notificationBtn = document.querySelector('#notification-btn');
+            notificationBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                // 这里可以添加通知面板逻辑
+            });
+
+            // 标签页切换
+            const tabs = document.querySelectorAll('[role="tab"]');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // 隐藏所有内容
+                    document.querySelectorAll('.tab-content').forEach(content => {
+                        content.classList.add('hidden');
+                    });
+                    // 重置所有标签样式
+                    tabs.forEach(t => {
+                        t.classList.remove('tab-active');
+                        t.classList.add('tab-inactive');
+                    });
+                    // 显示当前标签内容
+                    const contentId = this.getAttribute('aria-controls');
+                    document.querySelector(`#${contentId}`).classList.remove('hidden');
+                    // 设置当前标签样式
+                    this.classList.remove('tab-inactive');
+                    this.classList.add('tab-active');
+                });
+            });
+
+            // 添加管理员
+            const addAdminBtn = document.querySelector('#add-admin-btn');
+            const addAdminModal = document.querySelector('#add-admin-modal');
+            const closeAddAdminModal = document.querySelector('#close-add-admin-modal');
+            const cancelAddAdmin = document.querySelector('#cancel-add-admin');
+            const addAdminForm = document.querySelector('#add-admin-form');
+
+            addAdminBtn.addEventListener('click', () => {
+                addAdminModal.classList.remove('hidden');
+            });
+
+            closeAddAdminModal.addEventListener('click', () => {
+                addAdminModal.classList.add('hidden');
+                addAdminForm.reset();
+            });
+
+            cancelAddAdmin.addEventListener('click', () => {
+                addAdminModal.classList.add('hidden');
+                addAdminForm.reset();
+            });
+
+            addAdminForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                // 这里处理添加管理员逻辑
+                addAdminModal.classList.add('hidden');
+                addAdminForm.reset();
+                // 显示成功提示
+                console.log('管理员添加成功');
+            });
+
+            // 编辑管理员
+            const editAdminBtns = document.querySelectorAll('.edit-admin-btn');
+            const editAdminModal = document.querySelector('#edit-admin-modal');
+            const closeEditAdminModal = document.querySelector('#close-edit-admin-modal');
+            const cancelEditAdmin = document.querySelector('#cancel-edit-admin');
+            const editAdminForm = document.querySelector('#edit-admin-form');
+
+            editAdminBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const adminId = btn.getAttribute('data-id');
+                    // 这里加载管理员数据
+                    document.querySelector('#edit-admin-id').value = adminId;
+                    // 模拟加载数据
+                    if (adminId === 'admin1') {
+                        document.querySelector('#edit-admin-username').value = 'admin';
+                        document.querySelector('#edit-admin-email').value = 'admin@example.com';
+                        document.querySelector('#edit-admin-role').value = 'super_admin';
+                    }
+                    editAdminModal.classList.remove('hidden');
+                });
+            });
+
+            closeEditAdminModal.addEventListener('click', () => {
+                editAdminModal.classList.add('hidden');
+                editAdminForm.reset();
+            });
+
+            cancelEditAdmin.addEventListener('click', () => {
+                editAdminModal.classList.add('hidden');
+                editAdminForm.reset();
+            });
+
+            editAdminForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                // 这里处理编辑管理员逻辑
+                editAdminModal.classList.add('hidden');
+                editAdminForm.reset();
+                // 显示成功提示
+                console.log('管理员编辑成功');
+            });
+
+            // 删除管理员
+            const deleteAdminBtns = document.querySelectorAll('.delete-admin-btn');
+            const confirmDeleteModal = document.querySelector('#confirm-delete-modal');
+            const cancelDelete = document.querySelector('#cancel-delete');
+            const confirmDelete = document.querySelector('#confirm-delete');
+            const deleteConfirmMessage = document.querySelector('#delete-confirm-message');
+            let currentDeleteItem = null;
+
+            deleteAdminBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const adminId = btn.getAttribute('data-id');
+                    currentDeleteItem = { type: 'admin', id: adminId };
+                    deleteConfirmMessage.textContent = '确定要删除这个管理员吗？删除后将无法恢复。';
+                    confirmDeleteModal.classList.remove('hidden');
+                });
+            });
+
+            cancelDelete.addEventListener('click', () => {
+                confirmDeleteModal.classList.add('hidden');
+                currentDeleteItem = null;
+            });
+
+            confirmDelete.addEventListener('click', () => {
+if (currentDeleteItem) {
+                    // 这里处理删除逻辑
+                    console.log('删除管理员:', currentDeleteItem.id);
+                    confirmDeleteModal.classList.add('hidden');
+                    currentDeleteItem = null;
+                }
+            });
+
+            // 添加通知模板
+            const addNotificationBtn = document.querySelector('#add-notification-btn');
+            const addNotificationModal = document.querySelector('#add-notification-modal');
+            const closeAddNotificationModal = document.querySelector('#close-add-notification-modal');
+            const cancelAddNotification = document.querySelector('#cancel-add-notification');
+            const addNotificationForm = document.querySelector('#add-notification-form');
+
+            addNotificationBtn.addEventListener('click', () => {
+                addNotificationModal.classList.remove('hidden');
+            });
+
+            closeAddNotificationModal.addEventListener('click', () => {
+                addNotificationModal.classList.add('hidden');
+                addNotificationForm.reset();
+            });
+
+            cancelAddNotification.addEventListener('click', () => {
+                addNotificationModal.classList.add('hidden');
+                addNotificationForm.reset();
+            });
+
+            addNotificationForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                // 这里处理添加通知模板逻辑
+                addNotificationModal.classList.add('hidden');
+                addNotificationForm.reset();
+                // 显示成功提示
+                console.log('通知模板添加成功');
+            });
+
+            // 编辑通知模板
+            const editNotificationBtns = document.querySelectorAll('.edit-notification-btn');
+            editNotificationBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const templateId = btn.getAttribute('data-id');
+                    // 这里处理编辑通知模板逻辑
+                    console.log('编辑通知模板:', templateId);
+                });
+            });
+
+            // 删除通知模板
+            const deleteNotificationBtns = document.querySelectorAll('.delete-notification-btn');
+            deleteNotificationBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const templateId = btn.getAttribute('data-id');
+                    currentDeleteItem = { type: 'notification', id: templateId };
+                    deleteConfirmMessage.textContent = '确定要删除这个通知模板吗？删除后将无法恢复。';
+                    confirmDeleteModal.classList.remove('hidden');
+                });
+            });
+
+            // 系统参数配置
+            const systemParamsForm = document.querySelector('#system-params-form');
+            const resetParamsBtn = document.querySelector('#reset-params-btn');
+            const saveParamsBtn = document.querySelector('#save-params-btn');
+
+            resetParamsBtn.addEventListener('click', () => {
+                if (confirm('确定要重置所有参数吗？')) {
+                    systemParamsForm.reset();
+                    // 重置为默认值
+                    document.querySelector('#max-users').value = '5000';
+                    document.querySelector('#post-limit').value = '10';
+                    document.querySelector('#comment-limit').value = '20';
+                    document.querySelector('#ai-chat-limit').value = '50';
+                    document.querySelector('#anonymous-posting').checked = true;
+                    document.querySelector('#ai-companion').checked = true;
+                    document.querySelector('#content-review').checked = true;
+                    document.querySelector('#user-registration-review').checked = true;
+                }
+            });
+
+            systemParamsForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                // 这里处理保存系统参数逻辑
+                console.log('系统参数保存成功');
+                // 显示成功提示
+                alert('系统参数保存成功！');
+            });
+
+            // 手动备份
+            const manualBackupBtn = document.querySelector('#manual-backup-btn');
+            const confirmBackupModal = document.querySelector('#confirm-backup-modal');
+            const cancelBackup = document.querySelector('#cancel-backup');
+            const confirmBackup = document.querySelector('#confirm-backup');
+
+            manualBackupBtn.addEventListener('click', () => {
+                confirmBackupModal.classList.remove('hidden');
+            });
+
+            cancelBackup.addEventListener('click', () => {
+                confirmBackupModal.classList.add('hidden');
+            });
+
+            confirmBackup.addEventListener('click', () => {
+                // 这里处理手动备份逻辑
+                confirmBackupModal.classList.add('hidden');
+                console.log('开始手动备份');
+                // 显示备份进度提示
+            });
+
+            // 下载备份
+            const downloadBackupBtns = document.querySelectorAll('.download-backup-btn');
+            downloadBackupBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const backupId = btn.getAttribute('data-id');
+                    // 这里处理下载备份逻辑
+                    console.log('下载备份:', backupId);
+                });
+            });
+
+            // 恢复备份
+            const restoreBackupBtns = document.querySelectorAll('.restore-backup-btn');
+            const confirmRestoreModal = document.querySelector('#confirm-restore-modal');
+            const cancelRestore = document.querySelector('#cancel-restore');
+            const confirmRestore = document.querySelector('#confirm-restore');
+            let currentRestoreItem = null;
+
+            restoreBackupBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const backupId = btn.getAttribute('data-id');
+                    currentRestoreItem = backupId;
+                    confirmRestoreModal.classList.remove('hidden');
+                });
+            });
+
+            cancelRestore.addEventListener('click', () => {
+                confirmRestoreModal.classList.add('hidden');
+                currentRestoreItem = null;
+            });
+
+            confirmRestore.addEventListener('click', () => {
+                if (currentRestoreItem) {
+                    // 这里处理恢复备份逻辑
+                    console.log('恢复备份:', currentRestoreItem);
+                    confirmRestoreModal.classList.add('hidden');
+                    currentRestoreItem = null;
+                }
+            });
+
+            // 添加敏感词
+            const addSensitiveWordBtn = document.querySelector('#add-sensitive-word-btn');
+            const addSensitiveWordModal = document.querySelector('#add-sensitive-word-modal');
+            const closeAddSensitiveWordModal = document.querySelector('#close-add-sensitive-word-modal');
+            const cancelAddSensitiveWord = document.querySelector('#cancel-add-sensitive-word');
+            const addSensitiveWordForm = document.querySelector('#add-sensitive-word-form');
+
+            addSensitiveWordBtn.addEventListener('click', () => {
+                addSensitiveWordModal.classList.remove('hidden');
+            });
+
+            closeAddSensitiveWordModal.addEventListener('click', () => {
+                addSensitiveWordModal.classList.add('hidden');
+                addSensitiveWordForm.reset();
+            });
+
+            cancelAddSensitiveWord.addEventListener('click', () => {
+                addSensitiveWordModal.classList.add('hidden');
+                addSensitiveWordForm.reset();
+            });
+
+            addSensitiveWordForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                // 这里处理添加敏感词逻辑
+                addSensitiveWordModal.classList.add('hidden');
+                addSensitiveWordForm.reset();
+                // 显示成功提示
+                console.log('敏感词添加成功');
+            });
+
+            // 编辑敏感词
+            const editSensitiveWordBtns = document.querySelectorAll('.edit-sensitive-word-btn');
+            editSensitiveWordBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const wordId = btn.getAttribute('data-id');
+                    // 这里处理编辑敏感词逻辑
+                    console.log('编辑敏感词:', wordId);
+                });
+            });
+
+            // 删除敏感词
+            const deleteSensitiveWordBtns = document.querySelectorAll('.delete-sensitive-word-btn');
+            deleteSensitiveWordBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const wordId = btn.getAttribute('data-id');
+                    currentDeleteItem = { type: 'sensitive_word', id: wordId };
+                    deleteConfirmMessage.textContent = '确定要删除这个敏感词吗？删除后将无法恢复。';
+                    confirmDeleteModal.classList.remove('hidden');
+                });
+            });
+
+            // 敏感词搜索
+            const searchSensitiveWordsBtn = document.querySelector('#search-sensitive-words-btn');
+            const resetSensitiveWordsSearchBtn = document.querySelector('#reset-sensitive-words-search-btn');
+            const sensitiveWordSearch = document.querySelector('#sensitive-word-search');
+            const sensitiveWordTypeFilter = document.querySelector('#sensitive-word-type-filter');
+
+            searchSensitiveWordsBtn.addEventListener('click', () => {
+                const keyword = sensitiveWordSearch.value.trim();
+                const type = sensitiveWordTypeFilter.value;
+                // 这里处理搜索逻辑
+                console.log('搜索敏感词:', { keyword, type });
+            });
+
+            resetSensitiveWordsSearchBtn.addEventListener('click', () => {
+                sensitiveWordSearch.value = '';
+                sensitiveWordTypeFilter.value = '';
+                // 这里处理重置搜索逻辑
+                console.log('重置敏感词搜索');
+            });
+
+            // 批量导入敏感词
+            const importSensitiveWordsBtn = document.querySelector('#import-sensitive-words-btn');
+            importSensitiveWordsBtn.addEventListener('click', () => {
+                // 这里处理批量导入逻辑
+                console.log('批量导入敏感词');
+            });
+
+            // 批量导出敏感词
+            const exportSensitiveWordsBtn = document.querySelector('#export-sensitive-words-btn');
+            exportSensitiveWordsBtn.addEventListener('click', () => {
+                // 这里处理批量导出逻辑
+                console.log('批量导出敏感词');
+            });
+
+            // 导航菜单点击
+            document.querySelector('#nav-dashboard').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DASHBOARD.html';
+            });
+
+            document.querySelector('#nav-user-management').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-USER_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-content-review').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-CONTENT_REVIEW.html';
+            });
+
+            document.querySelector('#nav-data-analytics').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DATA_ANALYTICS.html';
+            });
+
+            document.querySelector('#nav-operation-log').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-OPERATION_LOG.html';
+            });
+
+            document.querySelector('#nav-personal-center').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-PERSONAL_CENTER.html';
+            });
+        });
+    </script>
+</body>
+</html>

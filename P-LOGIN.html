@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心屿管理后台 - 登录</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-light': '#f8fafc',
+                        'bg-card': '#ffffff',
+                        'border-light': '#e5e7eb'
+                    },
+                    boxShadow: {
+                        'card': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'login': '0 10px 25px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .login-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .form-input-focus:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        
+        .login-button-hover:hover {
+            background-color: #4f46e5;
+            transform: translateY(-1px);
+            box-shadow: 0 10px 25px -3px rgba(99, 102, 241, 0.3);
+        }
+        
+        .floating-animation {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+    </style>
+</head>
+<body class="bg-bg-light min-h-screen">
+    <!-- 登录页面主容器 -->
+    <div id="login-container" class="min-h-screen flex items-center justify-center px-4 py-8">
+        <!-- 登录卡片 -->
+        <div id="login-card" class="w-full max-w-md">
+            <!-- 登录表单区域 -->
+            <div class="bg-white rounded-2xl shadow-login p-8">
+                <!-- Logo和系统名称 -->
+                <div id="login-header" class="text-center mb-8">
+                    <div class="w-16 h-16 bg-gradient-to-br from-primary to-secondary rounded-2xl flex items-center justify-center mx-auto mb-4 floating-animation">
+                        <i class="fas fa-heart text-white text-2xl"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-text-primary mb-2">心屿管理后台</h1>
+                    <p class="text-sm text-text-secondary">欢迎回来，请登录您的账号</p>
+                </div>
+
+                <!-- 登录表单 -->
+                <form id="login-form" class="space-y-6">
+                    <!-- 用户名输入框 -->
+                    <div id="username-field" class="space-y-2">
+                        <label for="username" class="block text-sm font-medium text-text-primary">用户名</label>
+                        <div class="relative">
+                            <input type="text" 
+                                   id="username" 
+                                   name="username" 
+                                   class="w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg form-input-focus transition-all duration-200" 
+                                   placeholder="请输入用户名"
+                                   required>
+                            <i class="fas fa-user absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                        <div id="username-error" class="text-danger text-xs hidden">
+                            <i class="fas fa-exclamation-circle mr-1"></i>
+                            <span>请输入用户名</span>
+                        </div>
+                    </div>
+
+                    <!-- 密码输入框 -->
+                    <div id="password-field" class="space-y-2">
+                        <label for="password" class="block text-sm font-medium text-text-primary">密码</label>
+                        <div class="relative">
+                            <input type="password" 
+                                   id="password" 
+                                   name="password" 
+                                   class="w-full pl-11 pr-11 py-3 border border-gray-300 rounded-lg form-input-focus transition-all duration-200" 
+                                   placeholder="请输入密码"
+                                   required>
+                            <i class="fas fa-lock absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            <button type="button" 
+                                    id="toggle-password" 
+                                    class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <div id="password-error" class="text-danger text-xs hidden">
+                            <i class="fas fa-exclamation-circle mr-1"></i>
+                            <span>请输入密码</span>
+                        </div>
+                    </div>
+
+                    <!-- 记住密码和忘记密码 -->
+                    <div id="login-options" class="flex items-center justify-between">
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" 
+                                   id="remember-me" 
+                                   class="w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                            <span class="text-sm text-text-secondary">记住密码</span>
+                        </label>
+                        <button type="button" 
+                                id="forgot-password-link" 
+                                class="text-sm text-primary hover:text-primary-dark transition-colors">
+                            忘记密码？
+                        </button>
+                    </div>
+
+                    <!-- 登录按钮 -->
+                    <button type="submit" 
+                            id="login-button" 
+                            class="w-full bg-primary text-white py-3 px-4 rounded-lg font-medium login-button-hover transition-all duration-200 flex items-center justify-center space-x-2">
+                        <span>登录</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </form>
+
+                <!-- 登录状态提示 -->
+                <div id="login-message" class="mt-4 text-center">
+                    <div id="success-message" class="text-success text-sm hidden">
+                        <i class="fas fa-check-circle mr-1"></i>
+                        <span>登录成功，正在跳转...</span>
+                    </div>
+                    <div id="error-message" class="text-danger text-sm hidden">
+                        <i class="fas fa-exclamation-circle mr-1"></i>
+                        <span>用户名或密码错误，请重试</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部版权信息 -->
+            <div id="login-footer" class="text-center mt-6">
+                <p class="text-xs text-text-secondary">
+                    © 2024 心屿管理后台. 保留所有权利.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 背景装饰元素 -->
+    <div id="bg-decoration" class="fixed inset-0 pointer-events-none overflow-hidden">
+        <div class="absolute top-20 left-20 w-32 h-32 bg-primary bg-opacity-10 rounded-full floating-animation"></div>
+        <div class="absolute bottom-40 right-32 w-24 h-24 bg-secondary bg-opacity-10 rounded-full floating-animation" style="animation-delay: -2s;"></div>
+        <div class="absolute top-1/2 left-1/4 w-16 h-16 bg-tertiary bg-opacity-10 rounded-full floating-animation" style="animation-delay: -4s;"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取表单元素
+            const loginForm = document.querySelector('#login-form');
+            const usernameInput = document.querySelector('#username');
+            const passwordInput = document.querySelector('#password');
+            const loginButton = document.querySelector('#login-button');
+            const togglePasswordButton = document.querySelector('#toggle-password');
+            const forgotPasswordLink = document.querySelector('#forgot-password-link');
+            const successMessage = document.querySelector('#success-message');
+            const errorMessage = document.querySelector('#error-message');
+            const usernameError = document.querySelector('#username-error');
+            const passwordError = document.querySelector('#password-error');
+
+            // 密码显示/隐藏切换
+            togglePasswordButton.addEventListener('click', function() {
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                
+                const icon = this.querySelector('i');
+                if (type === 'password') {
+                    icon.classList.remove('fa-eye-slash');
+                    icon.classList.add('fa-eye');
+                } else {
+                    icon.classList.remove('fa-eye');
+                    icon.classList.add('fa-eye-slash');
+                }
+            });
+
+            // 输入框验证
+            function validateField(input, errorElement, requiredMessage) {
+                if (!input.value.trim()) {
+                    errorElement.querySelector('span').textContent = requiredMessage;
+                    errorElement.classList.remove('hidden');
+                    input.classList.add('border-danger');
+                    return false;
+                } else {
+                    errorElement.classList.add('hidden');
+                    input.classList.remove('border-danger');
+                    return true;
+                }
+            }
+
+            // 实时验证
+            usernameInput.addEventListener('blur', function() {
+                validateField(this, usernameError, '请输入用户名');
+            });
+
+            passwordInput.addEventListener('blur', function() {
+                validateField(this, passwordError, '请输入密码');
+            });
+
+            // 清除错误状态
+            usernameInput.addEventListener('input', function() {
+                if (!usernameError.classList.contains('hidden')) {
+                    validateField(this, usernameError, '请输入用户名');
+                }
+            });
+
+            passwordInput.addEventListener('input', function() {
+                if (!passwordError.classList.contains('hidden')) {
+                    validateField(this, passwordError, '请输入密码');
+                }
+            });
+
+            // 表单提交处理
+            loginForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // 清除之前的消息
+                successMessage.classList.add('hidden');
+                errorMessage.classList.add('hidden');
+                
+                // 验证所有字段
+                const isUsernameValid = validateField(usernameInput, usernameError, '请输入用户名');
+                const isPasswordValid = validateField(passwordInput, passwordError, '请输入密码');
+                
+                if (!isUsernameValid || !isPasswordValid) {
+                    return;
+                }
+                
+                // 显示加载状态
+                loginButton.disabled = true;
+                loginButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>登录中...';
+                
+                // 模拟登录请求
+                setTimeout(function() {
+                    // 这里应该是实际的登录API调用
+                    // 由于是demo项目，我们直接跳转到仪表盘
+                    successMessage.classList.remove('hidden');
+                    successMessage.querySelector('span').textContent = '登录成功，正在跳转...';
+                    
+                    // 延迟跳转到仪表盘
+                    setTimeout(function() {
+                        window.location.href = 'P-DASHBOARD.html';
+                    }, 1500);
+                    
+                }, 1000);
+            });
+
+            // 忘记密码链接
+            forgotPasswordLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                // 显示忘记密码提示
+                alert('忘记密码功能正在开发中，请联系系统管理员重置密码。');
+            });
+
+            // 键盘快捷键
+            document.addEventListener('keydown', function(e) {
+                // Tab键切换输入框
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const inputs = [usernameInput, passwordInput, loginButton];
+                    const currentIndex = inputs.indexOf(document.activeElement);
+                    const nextIndex = (currentIndex + 1) % inputs.length;
+                    inputs[nextIndex].focus();
+                }
+                
+                // Enter键提交表单
+                if (e.key === 'Enter' && document.activeElement !== loginButton) {
+                    loginForm.dispatchEvent(new Event('submit'));
+                }
+            });
+
+            // 输入框聚焦效果
+            const inputs = [usernameInput, passwordInput];
+            inputs.forEach(input => {
+                input.addEventListener('focus', function() {
+                    this.parentElement.classList.add('ring-2', 'ring-primary', 'ring-opacity-20');
+                });
+                
+                input.addEventListener('blur', function() {
+                    this.parentElement.classList.remove('ring-2', 'ring-primary', 'ring-opacity-20');
+                });
+            });
+
+            // 页面加载时聚焦到用户名输入框
+            setTimeout(function() {
+                usernameInput.focus();
+            }, 500);
+        });
+    </script>
+</body>
+</html>

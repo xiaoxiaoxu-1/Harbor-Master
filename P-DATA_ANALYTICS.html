@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心屿管理后台 - 数据分析</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script src="https://unpkg.byted-static.com/chart.js/4.5.0/dist/chart.umd.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-light': '#f8fafc',
+                        'bg-card': '#ffffff',
+                        'border-light': '#e5e7eb'
+                    },
+                    boxShadow: {
+                        'card': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: width 0.3s ease-in-out;
+        }
+        
+        .card-hover:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transform: translateY(-1px);
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .menu-item-active {
+            background-color: #f3f4f6;
+            border-right: 3px solid #6366f1;
+            color: #6366f1;
+        }
+        
+        .menu-item:hover {
+            background-color: #f9fafb;
+            color: #6366f1;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 350px;
+        }
+        
+        .tab-active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .tab-inactive {
+            background-color: #f3f4f6;
+            color: #6b7280;
+        }
+        
+        .tab-inactive:hover {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid #e5e7eb;
+        }
+        
+        .metric-card:hover {
+            border-color: #6366f1;
+        }
+    </style>
+</head>
+<body class="bg-bg-light min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- 左侧：Logo和菜单切换 -->
+            <div class="flex items-center space-x-4">
+                <button id="sidebar-toggle" class="p-2 rounded-lg hover:bg-gray-100 lg:hidden">
+                    <i class="fas fa-bars text-gray-600"></i>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-heart text-white text-sm"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-text-primary">心屿管理后台</h1>
+                </div>
+            </div>
+            
+            <!-- 中间：搜索框 -->
+            <div id="global-search" class="hidden md:flex flex-1 max-w-md mx-8">
+                <div class="relative w-full">
+                    <input type="text" placeholder="搜索用户、内容..." 
+                           class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧：通知和用户 -->
+            <div class="flex items-center space-x-4">
+                <button id="notification-btn" class="relative p-2 rounded-lg hover:bg-gray-100">
+                    <i class="fas fa-bell text-gray-600"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <img src="https://s.coze.cn/image/Oto4ysIDAv8/" 
+                         alt="管理员头像" class="w-8 h-8 rounded-full" data-category="人物">
+                    <span class="hidden md:block text-sm font-medium text-text-primary">管理员</span>
+                    <button id="user-menu-btn" class="p-1 rounded-lg hover:bg-gray-100">
+                        <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 左侧菜单 -->
+    <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-60 bg-white border-r border-border-light sidebar-transition z-40 lg:translate-x-0 -translate-x-full">
+        <nav class="p-4 space-y-2">
+            <a href="P-DASHBOARD.html" id="nav-dashboard" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-tachometer-alt w-5"></i>
+                <span>仪表盘</span>
+            </a>
+            <a href="P-USER_MANAGEMENT.html" id="nav-user-management" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-users w-5"></i>
+                <span>用户管理</span>
+            </a>
+            <a href="P-CONTENT_MANAGEMENT.html" id="nav-content-management" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-file-alt w-5"></i>
+                <span>资料库管理</span>
+            </a>
+            <a href="P-CONTENT_REVIEW.html" id="nav-content-review" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-moderator-tools w-5"></i>
+                <span>内容审核</span>
+            </a>
+            <a href="#" id="nav-data-analytics" class="menu-item menu-item-active flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium">
+                <i class="fas fa-chart-line w-5"></i>
+                <span>数据分析</span>
+            </a>
+            <a href="P-SYSTEM_SETTINGS.html" id="nav-system-settings" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-cog w-5"></i>
+                <span>系统设置</span>
+            </a>
+            <a href="P-OPERATION_LOG.html" id="nav-operation-log" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-history w-5"></i>
+                <span>操作日志</span>
+            </a>
+            <a href="P-PERSONAL_CENTER.html" id="nav-personal-center" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-user w-5"></i>
+                <span>个人中心</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main id="main-content" class="lg:ml-60 pt-16 min-h-screen">
+        <div class="p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-text-primary">数据分析</h2>
+                        <nav class="flex items-center space-x-2 text-sm text-text-secondary mt-1">
+                            <a href="P-DASHBOARD.html" class="hover:text-primary">首页</a>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                            <span>数据分析</span>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工具栏区域 -->
+            <div id="toolbar-section" class="bg-white rounded-xl shadow-card p-6 mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                    <!-- 报告类型选择 -->
+                    <div>
+                        <label for="report-type" class="block text-sm font-medium text-text-primary mb-2">报告类型</label>
+                        <select id="report-type" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <option value="user-activity">用户活跃度</option>
+                            <option value="content-heat">内容热度</option>
+                            <option value="mood-trend">情绪趋势</option>
+                            <option value="platform-report">平台使用报告</option>
+                            <option value="function-usage">功能使用统计</option>
+                            <option value="user-retention">用户留存分析</option>
+                        </select>
+                    </div>
+
+                    <!-- 时间范围选择 -->
+                    <div>
+                        <label for="time-range" class="block text-sm font-medium text-text-primary mb-2">时间范围</label>
+                        <select id="time-range" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <option value="7d">近7天</option>
+                            <option value="30d">近30天</option>
+                            <option value="90d">近90天</option>
+                            <option value="custom">自定义</option>
+                        </select>
+                    </div>
+
+                    <!-- 自定义日期范围（条件显示） -->
+                    <div id="custom-date-range" class="hidden">
+                        <label class="block text-sm font-medium text-text-primary mb-2">自定义日期</label>
+                        <div class="flex space-x-2">
+                            <input type="date" id="start-date" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <input type="date" id="end-date" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                    </div>
+
+                    <!-- 导出按钮 -->
+                    <div class="flex items-end">
+                        <button id="export-report-btn" class="w-full px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+                            <i class="fas fa-download mr-2"></i>导出报告
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 指标选择器 -->
+                <div id="metrics-selector" class="border-t border-gray-200 pt-4">
+                    <label class="block text-sm font-medium text-text-primary mb-3">选择指标</label>
+                    <div id="metrics-options" class="flex flex-wrap gap-3">
+                        <!-- 动态生成指标选项 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 图表展示区 -->
+            <div id="charts-section" class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <h3 class="text-lg font-semibold text-text-primary mb-4">趋势图表</h3>
+                    <div class="chart-container">
+                        <canvas id="trend-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <h3 class="text-lg font-semibold text-text-primary mb-4">分布图表</h3>
+                    <div class="chart-container">
+                        <canvas id="distribution-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据表格区 -->
+            <div id="data-table-section" class="bg-white rounded-xl shadow-card p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-text-primary">详细数据</h3>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm text-text-secondary">每页显示</span>
+                        <select id="page-size" class="px-2 py-1 border border-gray-300 rounded text-sm">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table id="data-table" class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 px-4 font-medium text-text-secondary">日期</th>
+                                <th class="text-left py-3 px-4 font-medium text-text-secondary">指标1</th>
+                                <th class="text-left py-3 px-4 font-medium text-text-secondary">指标2</th>
+                                <th class="text-left py-3 px-4 font-medium text-text-secondary">指标3</th>
+                                <th class="text-left py-3 px-4 font-medium text-text-secondary">变化率</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            <!-- 动态生成表格内容 -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 分页区域 -->
+                <div id="pagination-section" class="flex items-center justify-between mt-4 pt-4 border-t border-gray-200">
+                    <div class="text-sm text-text-secondary">
+                        显示 <span id="page-start">1</span> - <span id="page-end">20</span> 条，共 <span id="total-count">156</span> 条
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button id="prev-page" class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <div id="page-numbers" class="flex space-x-1">
+                            <!-- 动态生成页码 -->
+                        </div>
+                        <button id="next-page" class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 侧边栏遮罩层 -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden hidden"></div>
+
+    <script>
+        // 侧边栏切换
+        const sidebarToggle = document.querySelector('#sidebar-toggle');
+        const sidebar = document.querySelector('#sidebar');
+        const sidebarOverlay = document.querySelector('#sidebar-overlay');
+
+        sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+            sidebarOverlay.classList.toggle('hidden');
+        });
+
+        sidebarOverlay.addEventListener('click', () => {
+            sidebar.classList.add('-translate-x-full');
+            sidebarOverlay.classList.add('hidden');
+        });
+
+        // 用户菜单切换
+        const userMenuBtn = document.querySelector('#user-menu-btn');
+        userMenuBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            // 这里可以添加用户菜单下拉逻辑
+        });
+
+        // 通知按钮点击
+        const notificationBtn = document.querySelector('#notification-btn');
+        notificationBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            // 这里可以添加通知面板逻辑
+        });
+
+        // 报告类型配置
+        const reportTypes = {
+            'user-activity': {
+                name: '用户活跃度',
+                metrics: [
+                    { id: 'total-users', name: '注册用户数' },
+                    { id: 'dau', name: '日活跃用户数' },
+                    { id: 'wau', name: '周活跃用户数' },
+                    { id: 'mau', name: '月活跃用户数' }
+                ]
+            },
+            'content-heat': {
+                name: '内容热度',
+                metrics: [
+                    { id: 'post-count', name: '发帖量' },
+                    { id: 'like-count', name: '点赞数' },
+                    { id: 'comment-count', name: '评论数' },
+                    { id: 'share-count', name: '分享数' }
+                ]
+            },
+            'mood-trend': {
+                name: '情绪趋势',
+                metrics: [
+                    { id: 'happy', name: '开心' },
+                    { id: 'calm', name: '平静' },
+                    { id: 'sad', name: '难过' },
+                    { id: 'anxious', name: '焦虑' },
+                    { id: 'excited', name: '兴奋' }
+                ]
+            },
+            'platform-report': {
+                name: '平台使用报告',
+                metrics: [
+                    { id: 'total-users', name: '总用户数' },
+                    { id: 'active-users', name: '活跃用户数' },
+                    { id: 'post-count', name: '总发帖数' },
+                    { id: 'avg-session', name: '平均会话时长' }
+                ]
+            },
+            'function-usage': {
+                name: '功能使用统计',
+                metrics: [
+                    { id: 'treehole-usage', name: '树洞使用' },
+                    { id: 'ai-chat-usage', name: 'AI聊天使用' },
+                    { id: 'knowledge-usage', name: '知识库使用' },
+                    { id: 'report-usage', name: '举报功能使用' }
+                ]
+            },
+            'user-retention': {
+                name: '用户留存分析',
+                metrics: [
+                    { id: 'retention-1d', name: '次日留存率' },
+                    { id: 'retention-7d', name: '7日留存率' },
+                    { id: 'retention-30d', name: '30日留存率' },
+                    { id: 'churn-rate', name: '用户流失率' }
+                ]
+            }
+        };
+
+        // 当前选中的指标
+        let selectedMetrics = ['total-users', 'dau'];
+
+        // 初始化指标选择器
+        function initMetricsSelector() {
+            const reportType = document.querySelector('#report-type').value;
+            const metricsOptions = document.querySelector('#metrics-options');
+            const metrics = reportTypes[reportType].metrics;
+
+            metricsOptions.innerHTML = '';
+
+            metrics.forEach(metric => {
+                const checkbox = document.createElement('label');
+                checkbox.className = 'flex items-center space-x-2 cursor-pointer';
+                checkbox.innerHTML = `
+                    <input type="checkbox" name="metric" value="${metric.id}" 
+                           class="rounded border-gray-300 text-primary focus:ring-primary"
+                           ${selectedMetrics.includes(metric.id) ? 'checked' : ''}>
+                    <span class="text-sm text-text-primary">${metric.name}</span>
+                `;
+                metricsOptions.appendChild(checkbox);
+            });
+
+            // 添加指标选择事件
+            document.querySelectorAll('input[name="metric"]').forEach(checkbox => {
+                checkbox.addEventListener('change', updateSelectedMetrics);
+            });
+        }
+
+        // 更新选中的指标
+        function updateSelectedMetrics() {
+            selectedMetrics = [];
+            document.querySelectorAll('input[name="metric"]:checked').forEach(checkbox => {
+                selectedMetrics.push(checkbox.value);
+            });
+            
+            if (selectedMetrics.length === 0) {
+                // 至少选择一个指标
+                const firstMetric = document.querySelector('input[name="metric"]');
+                if (firstMetric) {
+                    firstMetric.checked = true;
+                    selectedMetrics.push(firstMetric.value);
+                }
+            }
+            
+            updateChartsAndTable();
+        }
+
+        // 生成模拟数据
+        function generateMockData() {
+            const reportType = document.querySelector('#report-type').value;
+            const timeRange = document.querySelector('#time-range').value;
+            const metrics = reportTypes[reportType].metrics.filter(m => selectedMetrics.includes(m.id));
+            
+            let days = 7;
+            if (timeRange === '30d') days = 30;
+            else if (timeRange === '90d') days = 90;
+            
+            const data = [];
+            const today = new Date();
+            
+            for (let i = days - 1; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(today.getDate() - i);
+                
+                const row = {
+                    date: date.toLocaleDateString('zh-CN'),
+                };
+                
+                metrics.forEach(metric => {
+                    const baseValue = Math.floor(Math.random() * 1000) + 100;
+                    const variation = Math.floor(Math.random() * 200) - 100;
+                    row[metric.id] = Math.max(0, baseValue + variation);
+                });
+                
+                // 添加变化率
+                if (i > 0) {
+                    const prevRow = data[data.length - 1];
+                    const changeRate = ((row[metrics[0].id] - prevRow[metrics[0].id]) / prevRow[metrics[0].id] * 100).toFixed(1);
+                    row.changeRate = changeRate > 0 ? `+${changeRate}%` : `${changeRate}%`;
+                } else {
+                    row.changeRate = '0%';
+                }
+                
+                data.push(row);
+            }
+            
+            return { data, metrics };
+        }
+
+        // 更新图表和表格
+        function updateChartsAndTable() {
+            const { data, metrics } = generateMockData();
+            updateTrendChart(data, metrics);
+            updateDistributionChart(data, metrics);
+            updateDataTable(data, metrics);
+        }
+
+        // 更新趋势图表
+        function updateTrendChart(data, metrics) {
+            const ctx = document.querySelector('#trend-chart').getContext('2d');
+            
+            // 销毁旧图表
+            if (window.trendChart) {
+                window.trendChart.destroy();
+            }
+            
+            const datasets = metrics.map((metric, index) => {
+                const colors = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#ef4444'];
+                return {
+                    label: metric.name,
+                    data: data.map(row => row[metric.id]),
+                    borderColor: colors[index % colors.length],
+                    backgroundColor: `rgba(${hexToRgb(colors[index % colors.length])}, 0.1)`,
+                    tension: 0.4,
+                    fill: true
+                };
+            });
+            
+            window.trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(row => row.date),
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#f3f4f6'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: '#f3f4f6'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 更新分布图表
+        function updateDistributionChart(data, metrics) {
+            const ctx = document.querySelector('#distribution-chart').getContext('2d');
+            
+            // 销毁旧图表
+            if (window.distributionChart) {
+                window.distributionChart.destroy();
+            }
+            
+            // 计算最近7天的平均值
+            const recentData = data.slice(-7);
+            const averages = metrics.map(metric => {
+                const sum = recentData.reduce((acc, row) => acc + row[metric.id], 0);
+                return sum / recentData.length;
+            });
+            
+            const colors = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#ef4444'];
+            
+            window.distributionChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: metrics.map(m => m.name),
+                    datasets: [{
+                        data: averages,
+                        backgroundColor: colors.slice(0, metrics.length),
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        }
+                    }
+                }
+            });
+        }
+
+        // 更新数据表格
+        function updateDataTable(data, metrics) {
+            const tableBody = document.querySelector('#table-body');
+            const pageSize = parseInt(document.querySelector('#page-size').value);
+            const currentPage = 1; // 简化处理，实际应该有分页逻辑
+            
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, data.length);
+            const pageData = data.slice(startIndex, endIndex);
+            
+            tableBody.innerHTML = '';
+            
+            pageData.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-gray-100 hover:bg-gray-50';
+                
+                let tdHtml = `<td class="py-3 px-4 text-sm text-text-primary">${row.date}</td>`;
+                
+                metrics.forEach(metric => {
+                    tdHtml += `<td class="py-3 px-4 text-sm text-text-primary">${row[metric.id]}</td>`;
+                });
+                
+                // 填充剩余列
+                for (let i = metrics.length; i < 3; i++) {
+                    tdHtml += '<td class="py-3 px-4 text-sm text-text-primary">-</td>';
+                }
+                
+                tdHtml += `<td class="py-3 px-4 text-sm ${row.changeRate.startsWith('+') ? 'text-success' : row.changeRate === '0%' ? 'text-text-secondary' : 'text-danger'}">${row.changeRate}</td>`;
+                
+                tr.innerHTML = tdHtml;
+                tableBody.appendChild(tr);
+            });
+            
+            // 更新分页信息
+            document.querySelector('#page-start').textContent = startIndex + 1;
+            document.querySelector('#page-end').textContent = endIndex;
+            document.querySelector('#total-count').textContent = data.length;
+        }
+
+        // 工具函数：十六进制转RGB
+        function hexToRgb(hex) {
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            return `${r}, ${g}, ${b}`;
+        }
+
+        // 导出报告
+        function exportReport() {
+            const reportType = document.querySelector('#report-type').value;
+            const timeRange = document.querySelector('#time-range').value;
+            
+            console.log('导出报告', {
+                type: reportType,
+                range: timeRange,
+                metrics: selectedMetrics
+            });
+            
+            // 模拟导出成功提示
+            alert('报告导出成功！');
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化指标选择器
+            initMetricsSelector();
+            
+            // 初始化图表和表格
+            updateChartsAndTable();
+            
+            // 报告类型变化事件
+            document.querySelector('#report-type').addEventListener('change', function() {
+                selectedMetrics = [reportTypes[this.value].metrics[0].id]; // 默认选择第一个指标
+                initMetricsSelector();
+                updateChartsAndTable();
+            });
+            
+            // 时间范围变化事件
+            document.querySelector('#time-range').addEventListener('change', function() {
+                const customDateRange = document.querySelector('#custom-date-range');
+                if (this.value === 'custom') {
+                    customDateRange.classList.remove('hidden');
+                } else {
+                    customDateRange.classList.add('hidden');
+                }
+                updateChartsAndTable();
+            });
+            
+            // 自定义日期变化事件
+            document.querySelector('#start-date').addEventListener('change', updateChartsAndTable);
+            document.querySelector('#end-date').addEventListener('change', updateChartsAndTable);
+            
+            // 页面大小变化事件
+            document.querySelector('#page-size').addEventListener('change', updateChartsAndTable);
+            
+            // 导出报告事件
+            document.querySelector('#export-report-btn').addEventListener('click', exportReport);
+            
+            // 分页事件（简化处理）
+            document.querySelector('#prev-page').addEventListener('click', function() {
+                // 实际应该有分页逻辑
+                console.log('上一页');
+            });
+            
+            document.querySelector('#next-page').addEventListener('click', function() {
+                // 实际应该有分页逻辑
+                console.log('下一页');
+            });
+            
+            // 导航事件
+            document.querySelector('#nav-dashboard').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DASHBOARD.html';
+            });
+            
+            document.querySelector('#nav-user-management').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-USER_MANAGEMENT.html';
+            });
+            
+            document.querySelector('#nav-content-review').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-CONTENT_REVIEW.html';
+            });
+            
+            document.querySelector('#nav-system-settings').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-SYSTEM_SETTINGS.html';
+            });
+            
+            document.querySelector('#nav-operation-log').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-OPERATION_LOG.html';
+            });
+            
+            document.querySelector('#nav-personal-center').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-PERSONAL_CENTER.html';
+            });
+        });
+    </script>
+</body>
+</html>

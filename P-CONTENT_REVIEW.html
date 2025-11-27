@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心屿管理后台 - 内容审核</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-light': '#f8fafc',
+                        'bg-card': '#ffffff',
+                        'border-light': '#e5e7eb'
+                    },
+                    boxShadow: {
+                        'card': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: width 0.3s ease-in-out;
+        }
+        
+        .menu-item-active {
+            background-color: #f3f4f6;
+            border-right: 3px solid #6366f1;
+            color: #6366f1;
+        }
+        
+        .menu-item:hover {
+            background-color: #f9fafb;
+            color: #6366f1;
+        }
+        
+        .tab-active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .tab-inactive {
+            background-color: #f3f4f6;
+            color: #6b7280;
+        }
+        
+        .tab-inactive:hover {
+            background-color: #e5e7eb;
+        }
+        
+        .table-row:hover {
+            background-color: #f9fafb;
+        }
+        
+        .status-pending {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        
+        .status-approved {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status-rejected {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .status-deleted {
+            background-color: #f3f4f6;
+            color: #6b7280;
+        }
+        
+        .status-normal {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .status-processed {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status-unprocessed {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+    </style>
+</head>
+<body class="bg-bg-light min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- 左侧：Logo和菜单切换 -->
+            <div class="flex items-center space-x-4">
+                <button id="sidebar-toggle" class="p-2 rounded-lg hover:bg-gray-100 lg:hidden">
+                    <i class="fas fa-bars text-gray-600"></i>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-heart text-white text-sm"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-text-primary">心屿管理后台</h1>
+                </div>
+            </div>
+            
+            <!-- 中间：搜索框 -->
+            <div id="global-search" class="hidden md:flex flex-1 max-w-md mx-8">
+                <div class="relative w-full">
+                    <input type="text" placeholder="搜索用户、内容..." 
+                           class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧：通知和用户 -->
+            <div class="flex items-center space-x-4">
+                <button id="notification-btn" class="relative p-2 rounded-lg hover:bg-gray-100">
+                    <i class="fas fa-bell text-gray-600"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <img src="https://s.coze.cn/image/MrXYGmvlmCw/" 
+                         alt="管理员头像" class="w-8 h-8 rounded-full" data-category="人物">
+                    <span class="hidden md:block text-sm font-medium text-text-primary">管理员</span>
+                    <button id="user-menu-btn" class="p-1 rounded-lg hover:bg-gray-100">
+                        <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 左侧菜单 -->
+    <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-60 bg-white border-r border-border-light sidebar-transition z-40 lg:translate-x-0 -translate-x-full">
+        <nav class="p-4 space-y-2">
+            <a href="P-DASHBOARD.html" id="nav-dashboard" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-tachometer-alt w-5"></i>
+                <span>仪表盘</span>
+            </a>
+            <a href="P-USER_MANAGEMENT.html" id="nav-user-management" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-users w-5"></i>
+                <span>用户管理</span>
+            </a>
+            <a href="P-CONTENT_MANAGEMENT.html" id="nav-content-management" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-file-alt w-5"></i>
+                <span>资料库管理</span>
+            </a>
+            <a href="#" id="nav-content-review" class="menu-item menu-item-active flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium">
+                <i class="fas fa-moderator-tools w-5"></i>
+                <span>内容审核</span>
+            </a>
+            <a href="P-DATA_ANALYTICS.html" id="nav-data-analytics" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-chart-line w-5"></i>
+                <span>数据分析</span>
+            </a>
+            <a href="P-SYSTEM_SETTINGS.html" id="nav-system-settings" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-cog w-5"></i>
+                <span>系统设置</span>
+            </a>
+            <a href="P-OPERATION_LOG.html" id="nav-operation-log" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-history w-5"></i>
+                <span>操作日志</span>
+            </a>
+            <a href="P-PERSONAL_CENTER.html" id="nav-personal-center" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-user w-5"></i>
+                <span>个人中心</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main id="main-content" class="lg:ml-60 pt-16 min-h-screen">
+        <div class="p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-text-primary">内容审核</h2>
+                        <nav class="flex items-center space-x-2 text-sm text-text-secondary mt-1">
+                            <a href="P-DASHBOARD.html" class="hover:text-primary">首页</a>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                            <span>内容审核</span>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 内容类型切换标签页 -->
+            <div id="content-type-tabs" class="flex space-x-4 mb-6" role="tablist">
+                <button id="tab-posts" class="px-6 py-2 text-sm font-medium rounded-lg focus:outline-none tab-active" role="tab" aria-controls="posts-content">
+                    树洞帖子
+                </button>
+                <button id="tab-comments" class="px-6 py-2 text-sm font-medium rounded-lg focus:outline-none tab-inactive" role="tab" aria-controls="comments-content">
+                    评论
+                </button>
+                <button id="tab-reports" class="px-6 py-2 text-sm font-medium rounded-lg focus:outline-none tab-inactive" role="tab" aria-controls="reports-content">
+                    举报
+                </button>
+            </div>
+
+            <!-- 树洞帖子内容区 -->
+            <div id="posts-content" class="tab-content">
+                <!-- 工具栏区域 -->
+                <div class="bg-white rounded-xl shadow-card p-6 mb-6">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                        <!-- 搜索筛选区 -->
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center space-y-3 sm:space-y-0 sm:space-x-4">
+                            <div class="relative">
+                                <input type="text" id="posts-search" placeholder="搜索帖子内容..." 
+                                       class="w-full sm:w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            </div>
+                            <select id="posts-status" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="">全部状态</option>
+                                <option value="pending_review">待审核</option>
+                                <option value="approved">已通过</option>
+                                <option value="rejected">已驳回</option>
+                                <option value="deleted">已删除</option>
+                            </select>
+                            <div class="flex items-center space-x-2">
+                                <input type="date" id="posts-start-date" class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                <span class="text-text-secondary">至</span>
+                                <input type="date" id="posts-end-date" class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                            </div>
+                            <button id="posts-search-btn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark text-sm font-medium">
+                                <i class="fas fa-search mr-2"></i>搜索
+                            </button>
+                            <button id="posts-reset-btn" class="px-4 py-2 bg-gray-100 text-text-secondary rounded-lg hover:bg-gray-200 text-sm font-medium">
+                                <i class="fas fa-undo mr-2"></i>重置
+                            </button>
+                        </div>
+                        
+                        <!-- 批量操作区 -->
+                        <div class="flex items-center space-x-3">
+                            <button id="posts-batch-approve" class="px-4 py-2 bg-success text-white rounded-lg hover:bg-green-600 text-sm font-medium disabled:opacity-50" disabled>
+                                <i class="fas fa-check mr-2"></i>批量通过
+                            </button>
+                            <button id="posts-batch-reject" class="px-4 py-2 bg-warning text-white rounded-lg hover:bg-yellow-600 text-sm font-medium disabled:opacity-50" disabled>
+                                <i class="fas fa-times mr-2"></i>批量驳回
+                            </button>
+                            <button id="posts-batch-delete" class="px-4 py-2 bg-danger text-white rounded-lg hover:bg-red-600 text-sm font-medium disabled:opacity-50" disabled>
+                                <i class="fas fa-trash mr-2"></i>批量删除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 树洞帖子列表 -->
+                <div class="bg-white rounded-xl shadow-card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                    <th class="px-6 py-3 text-left">
+                                        <input type="checkbox" id="posts-select-all" class="rounded border-gray-300 text-primary focus:ring-primary">
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="id">
+                                        帖子ID <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                        内容摘要
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="user">
+                                        发布用户 <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="time">
+                                        发布时间 <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="status">
+                                        状态 <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="likes">
+                                        点赞数 <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="comments">
+                                        评论数 <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                        操作
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="posts-table-body" class="bg-white divide-y divide-gray-200">
+                                <!-- 树洞帖子数据将通过JavaScript动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- 分页区域 -->
+                    <div id="posts-pagination" class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                        <div class="flex items-center space-x-2 text-sm text-text-secondary">
+                            <span>共 <span id="posts-total-count">0</span> 条记录</span>
+                            <select id="posts-page-size" class="border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="10">每页 10 条</option>
+                                <option value="20">每页 20 条</option>
+                                <option value="50">每页 50 条</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button id="posts-prev-page" class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50" disabled>
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <div id="posts-page-numbers" class="flex items-center space-x-1">
+                                <!-- 页码按钮将通过JavaScript动态生成 -->
+                            </div>
+                            <button id="posts-next-page" class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50" disabled>
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 评论内容区 -->
+            <div id="comments-content" class="tab-content hidden">
+                <!-- 工具栏区域 -->
+                <div class="bg-white rounded-xl shadow-card p-6 mb-6">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                        <!-- 搜索筛选区 -->
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center space-y-3 sm:space-y-0 sm:space-x-4">
+                            <div class="relative">
+                                <input type="text" id="comments-search" placeholder="搜索评论内容..." 
+                                       class="w-full sm:w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            </div>
+                            <select id="comments-status" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="">全部状态</option>
+                                <option value="normal">正常</option>
+                                <option value="deleted">已删除</option>
+                            </select>
+                            <div class="flex items-center space-x-2">
+                                <input type="date" id="comments-start-date" class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                <span class="text-text-secondary">至</span>
+                                <input type="date" id="comments-end-date" class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                            </div>
+                            <button id="comments-search-btn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark text-sm font-medium">
+                                <i class="fas fa-search mr-2"></i>搜索
+                            </button>
+                            <button id="comments-reset-btn" class="px-4 py-2 bg-gray-100 text-text-secondary rounded-lg hover:bg-gray-200 text-sm font-medium">
+                                <i class="fas fa-undo mr-2"></i>重置
+                            </button>
+                        </div>
+                        
+                        <!-- 批量操作区 -->
+                        <div class="flex items-center space-x-3">
+                            <button id="comments-batch-delete" class="px-4 py-2 bg-danger text-white rounded-lg hover:bg-red-600 text-sm font-medium disabled:opacity-50" disabled>
+                                <i class="fas fa-trash mr-2"></i>批量删除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 评论列表 -->
+                <div class="bg-white rounded-xl shadow-card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                    <th class="px-6 py-3 text-left">
+                                        <input type="checkbox" id="comments-select-all" class="rounded border-gray-300 text-primary focus:ring-primary">
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="id">
+                                        评论ID <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                        评论内容
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                        所属帖子
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="user">
+                                        评论用户 <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="time">
+                                        评论时间 <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="status">
+                                        状态 <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                        操作
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="comments-table-body" class="bg-white divide-y divide-gray-200">
+                                <!-- 评论数据将通过JavaScript动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- 分页区域 -->
+                    <div id="comments-pagination" class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                        <div class="flex items-center space-x-2 text-sm text-text-secondary">
+                            <span>共 <span id="comments-total-count">0</span> 条记录</span>
+                            <select id="comments-page-size" class="border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="10">每页 10 条</option>
+                                <option value="20">每页 20 条</option>
+                                <option value="50">每页 50 条</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button id="comments-prev-page" class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50" disabled>
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <div id="comments-page-numbers" class="flex items-center space-x-1">
+                                <!-- 页码按钮将通过JavaScript动态生成 -->
+                            </div>
+                            <button id="comments-next-page" class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50" disabled>
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 举报内容区 -->
+            <div id="reports-content" class="tab-content hidden">
+                <!-- 工具栏区域 -->
+                <div class="bg-white rounded-xl shadow-card p-6 mb-6">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                        <!-- 搜索筛选区 -->
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center space-y-3 sm:space-y-0 sm:space-x-4">
+                            <div class="relative">
+                                <input type="text" id="reports-search" placeholder="搜索举报内容..." 
+                                       class="w-full sm:w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            </div>
+                            <select id="reports-status" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="">全部状态</option>
+                                <option value="unprocessed">待处理</option>
+                                <option value="processed">已处理</option>
+                                <option value="invalid">无效</option>
+                            </select>
+                            <div class="flex items-center space-x-2">
+                                <input type="date" id="reports-start-date" class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                <span class="text-text-secondary">至</span>
+                                <input type="date" id="reports-end-date" class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                            </div>
+                            <button id="reports-search-btn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark text-sm font-medium">
+                                <i class="fas fa-search mr-2"></i>搜索
+                            </button>
+                            <button id="reports-reset-btn" class="px-4 py-2 bg-gray-100 text-text-secondary rounded-lg hover:bg-gray-200 text-sm font-medium">
+                                <i class="fas fa-undo mr-2"></i>重置
+                            </button>
+                        </div>
+                        
+                        <!-- 批量操作区 -->
+                        <div class="flex items-center space-x-3">
+                            <button id="reports-batch-process" class="px-4 py-2 bg-success text-white rounded-lg hover:bg-green-600 text-sm font-medium disabled:opacity-50" disabled>
+                                <i class="fas fa-check mr-2"></i>批量标记已处理
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 举报列表 -->
+                <div class="bg-white rounded-xl shadow-card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                    <th class="px-6 py-3 text-left">
+                                        <input type="checkbox" id="reports-select-all" class="rounded border-gray-300 text-primary focus:ring-primary">
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="id">
+                                        举报ID <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="type">
+                                        被举报类型 <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                        被举报内容摘要
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="reporter">
+                                        举报人 <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="time">
+                                        举报时间 <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="status">
+                                        状态 <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                        操作
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="reports-table-body" class="bg-white divide-y divide-gray-200">
+                                <!-- 举报数据将通过JavaScript动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- 分页区域 -->
+                    <div id="reports-pagination" class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                        <div class="flex items-center space-x-2 text-sm text-text-secondary">
+                            <span>共 <span id="reports-total-count">0</span> 条记录</span>
+                            <select id="reports-page-size" class="border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="10">每页 10 条</option>
+                                <option value="20">每页 20 条</option>
+                                <option value="50">每页 50 条</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button id="reports-prev-page" class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50" disabled>
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <div id="reports-page-numbers" class="flex items-center space-x-1">
+                                <!-- 页码按钮将通过JavaScript动态生成 -->
+                            </div>
+                            <button id="reports-next-page" class="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50" disabled>
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 内容详情模态框 -->
+    <div id="content-detail-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-text-primary">内容详情</h3>
+                    <button id="close-detail-modal" class="p-2 rounded-lg hover:bg-gray-100">
+                        <i class="fas fa-times text-gray-400"></i>
+                    </button>
+                </div>
+                <div id="content-detail-body" class="p-6">
+                    <!-- 内容详情将通过JavaScript动态生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 确认操作模态框 -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-md w-full">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div id="confirm-icon" class="w-12 h-12 bg-warning bg-opacity-10 rounded-lg flex items-center justify-center mr-4">
+                            <i class="fas fa-exclamation-triangle text-warning text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-text-primary">确认操作</h3>
+                            <p id="confirm-message" class="text-sm text-text-secondary mt-1">您确定要执行此操作吗？</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3">
+                        <button id="confirm-cancel" class="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-text-secondary hover:bg-gray-50">
+                            取消
+                        </button>
+                        <button id="confirm-ok" class="px-4 py-2 bg-danger text-white rounded-lg text-sm font-medium hover:bg-red-600">
+                            确认
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 侧边栏遮罩层 -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden hidden"></div>
+
+    <script>
+        // 模拟数据
+        const mockPosts = [
+            {
+                id: 'POST001',
+                content: '今天心情不太好，感觉压力很大，不知道该怎么办...',
+                user: '匿名用户',
+                time: '2024-01-15 14:30',
+                status: 'pending_review',
+                likes: 5,
+                comments: 3
+            },
+            {
+                id: 'POST002',
+                content: '分享一个开心的事情，今天考试考得不错！',
+                user: '学生A',
+                time: '2024-01-15 13:45',
+                status: 'approved',
+                likes: 23,
+                comments: 8
+            },
+            {
+                id: 'POST003',
+                content: '这个平台真的很棒，帮助我度过了很多困难的时光',
+                user: '匿名用户',
+                time: '2024-01-15 12:20',
+                status: 'approved',
+                likes: 45,
+                comments: 12
+            },
+            {
+                id: 'POST004',
+                content: '有人能帮我解答一下心理问题吗？',
+                user: '学生B',
+                time: '2024-01-15 11:15',
+                status: 'rejected',
+                likes: 0,
+                comments: 0
+            },
+            {
+                id: 'POST005',
+                content: '今天天气真好，心情也跟着变好了',
+                user: '匿名用户',
+                time: '2024-01-15 10:30',
+                status: 'approved',
+                likes: 18,
+                comments: 6
+            }
+        ];
+
+        const mockComments = [
+            {
+                id: 'COMM001',
+                content: '我也有类似的感受，一起加油！',
+                post: 'POST001',
+                user: '匿名用户',
+                time: '2024-01-15 14:35',
+                status: 'normal'
+            },
+            {
+                id: 'COMM002',
+                content: '恭喜恭喜！继续保持！',
+                post: 'POST002',
+                user: '学生C',
+                time: '2024-01-15 13:50',
+                status: 'normal'
+            },
+            {
+                id: 'COMM003',
+                content: '这个平台确实不错，感谢运营团队',
+                post: 'POST003',
+                user: '匿名用户',
+                time: '2024-01-15 12:25',
+                status: 'normal'
+            },
+            {
+                id: 'COMM004',
+                content: '有什么问题可以私信我',
+                post: 'POST001',
+                user: '学生D',
+                time: '2024-01-15 14:40',
+                status: 'deleted'
+            },
+            {
+                id: 'COMM005',
+                content: '希望你每天都有好心情',
+                post: 'POST005',
+                user: '匿名用户',
+                time: '2024-01-15 10:35',
+                status: 'normal'
+            }
+        ];
+
+        const mockReports = [
+            {
+                id: 'REPORT001',
+                type: 'post',
+                content: '今天心情不太好，感觉压力很大...',
+                reporter: '匿名用户',
+                time: '2024-01-15 15:00',
+                status: 'unprocessed'
+            },
+            {
+                id: 'REPORT002',
+                type: 'comment',
+                content: '有什么问题可以私信我',
+                reporter: '学生E',
+                time: '2024-01-15 14:45',
+                status: 'processed'
+            },
+            {
+                id: 'REPORT003',
+                type: 'post',
+                content: '有人能帮我解答一下心理问题吗？',
+                reporter: '匿名用户',
+                time: '2024-01-15 11:20',
+                status: 'processed'
+            },
+            {
+                id: 'REPORT004',
+                type: 'comment',
+                content: '我也有类似的感受，一起加油！',
+                reporter: '学生F',
+                time: '2024-01-15 14:40',
+                status: 'invalid'
+            },
+            {
+                id: 'REPORT005',
+                type: 'post',
+                content: '分享一个开心的事情...',
+                reporter: '匿名用户',
+                time: '2024-01-15 13:55',
+                status: 'unprocessed'
+            }
+        ];
+
+        // 全局变量
+        let currentTab = 'posts';
+        let selectedItems = {
+            posts: [],
+            comments: [],
+            reports: []
+        };
+        let currentPage = {
+            posts: 1,
+            comments: 1,
+            reports: 1
+        };
+        let pageSize = {
+            posts: 10,
+            comments: 10,
+            reports: 10
+        };
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 侧边栏切换
+            const sidebarToggle = document.querySelector('#sidebar-toggle');
+            const sidebar = document.querySelector('#sidebar');
+            const sidebarOverlay = document.querySelector('#sidebar-overlay');
+
+            sidebarToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('-translate-x-full');
+                sidebarOverlay.classList.toggle('hidden');
+            });
+
+            sidebarOverlay.addEventListener('click', () => {
+                sidebar.classList.add('-translate-x-full');
+                sidebarOverlay.classList.add('hidden');
+            });
+
+            // 标签页切换
+            const tabs = document.querySelectorAll('[role="tab"]');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabType = this.id.replace('tab-', '');
+                    switchTab(tabType);
+                });
+            });
+
+            // 初始化树洞帖子列表
+            renderPostsTable();
+
+            // 绑定搜索和筛选事件
+            bindSearchEvents();
+
+            // 绑定批量操作事件
+            bindBatchOperations();
+
+            // 绑定分页事件
+            bindPaginationEvents();
+
+            // 绑定详情模态框事件
+            bindDetailModalEvents();
+
+            // 绑定确认模态框事件
+            bindConfirmModalEvents();
+
+            // 处理URL参数
+            handleUrlParams();
+        });
+
+        // 处理URL参数
+        function handleUrlParams() {
+            const urlParams = new URLSearchParams(window.location.search);
+            
+            // 内容类型参数
+            const tab = urlParams.get('tab');
+            if (tab && ['posts', 'comments', 'reports'].includes(tab)) {
+                switchTab(tab);
+            }
+
+            // 状态参数
+            const status = urlParams.get('status');
+            if (status) {
+                const statusSelect = document.querySelector(`#${currentTab}-status`);
+                if (statusSelect) {
+                    statusSelect.value = status;
+                    // 触发搜索
+                    const searchBtn = document.querySelector(`#${currentTab}-search-btn`);
+                    if (searchBtn) {
+                        searchBtn.click();
+                    }
+                }
+            }
+        }
+
+        // 切换标签页
+        function switchTab(tabType) {
+            currentTab = tabType;
+            
+            // 隐藏所有内容
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            
+            // 重置所有标签样式
+            document.querySelectorAll('[role="tab"]').forEach(t => {
+                t.classList.remove('tab-active');
+                t.classList.add('tab-inactive');
+            });
+            
+            // 显示当前标签内容
+            document.querySelector(`#${tabType}-content`).classList.remove('hidden');
+            
+            // 设置当前标签样式
+            document.querySelector(`#tab-${tabType}`).classList.remove('tab-inactive');
+            document.querySelector(`#tab-${tabType}`).classList.add('tab-active');
+            
+            // 渲染对应表格
+            if (tabType === 'posts') {
+                renderPostsTable();
+            } else if (tabType === 'comments') {
+                renderCommentsTable();
+            } else if (tabType === 'reports') {
+                renderReportsTable();
+            }
+            
+            // 清空选中项
+            selectedItems[tabType] = [];
+            updateBatchButtons();
+        }
+
+        // 渲染树洞帖子表格
+        function renderPostsTable() {
+            const tbody = document.querySelector('#posts-table-body');
+            const totalCount = document.querySelector('#posts-total-count');
+            
+            tbody.innerHTML = '';
+            totalCount.textContent = mockPosts.length;
+            
+            mockPosts.forEach(post => {
+                const row = document.createElement('tr');
+                row.className = 'table-row';
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <input type="checkbox" class="posts-checkbox rounded border-gray-300 text-primary focus:ring-primary" data-id="${post.id}">
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-primary">${post.id}</td>
+                    <td class="px-6 py-4">
+                        <button class="text-left text-sm text-text-primary hover:text-primary post-detail-btn" data-id="${post.id}">
+                            ${post.content.length > 50 ? post.content.substring(0, 50) + '...' : post.content}
+                        </button>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">${post.user}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">${post.time}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full status-${getStatusClass(post.status)}">
+                            ${getStatusText(post.status)}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">${post.likes}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">${post.comments}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                        <button class="text-primary hover:text-primary-dark post-detail-btn" data-id="${post.id}" title="查看详情">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        ${post.status === 'pending_review' ? `
+                            <button class="text-success hover:text-green-600 post-approve-btn" data-id="${post.id}" title="通过">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            <button class="text-warning hover:text-yellow-600 post-reject-btn" data-id="${post.id}" title="驳回">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        ` : ''}
+                        <button class="text-danger hover:text-red-600 post-delete-btn" data-id="${post.id}" title="删除">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            // 绑定事件
+            bindPostsEvents();
+        }
+
+        // 渲染评论表格
+        function renderCommentsTable() {
+            const tbody = document.querySelector('#comments-table-body');
+            const totalCount = document.querySelector('#comments-total-count');
+            
+            tbody.innerHTML = '';
+            totalCount.textContent = mockComments.length;
+            
+            mockComments.forEach(comment => {
+                const row = document.createElement('tr');
+                row.className = 'table-row';
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <input type="checkbox" class="comments-checkbox rounded border-gray-300 text-primary focus:ring-primary" data-id="${comment.id}">
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-primary">${comment.id}</td>
+                    <td class="px-6 py-4">
+                        <button class="text-left text-sm text-text-primary hover:text-primary comment-detail-btn" data-id="${comment.id}">
+                            ${comment.content.length > 50 ? comment.content.substring(0, 50) + '...' : comment.content}
+                        </button>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">${comment.post}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">${comment.user}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">${comment.time}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full status-${getStatusClass(comment.status)}">
+                            ${getStatusText(comment.status)}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                        <button class="text-primary hover:text-primary-dark comment-detail-btn" data-id="${comment.id}" title="查看详情">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        ${comment.status === 'normal' ? `
+                            <button class="text-danger hover:text-red-600 comment-delete-btn" data-id="${comment.id}" title="删除">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        ` : ''}
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            // 绑定事件
+            bindCommentsEvents();
+        }
+
+        // 渲染举报表格
+        function renderReportsTable() {
+            const tbody = document.querySelector('#reports-table-body');
+            const totalCount = document.querySelector('#reports-total-count');
+            
+            tbody.innerHTML = '';
+            totalCount.textContent = mockReports.length;
+            
+            mockReports.forEach(report => {
+                const row = document.createElement('tr');
+                row.className = 'table-row';
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <input type="checkbox" class="reports-checkbox rounded border-gray-300 text-primary focus:ring-primary" data-id="${report.id}">
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-primary">${report.id}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">${report.type === 'post' ? '树洞帖子' : '评论'}</td>
+                    <td class="px-6 py-4">
+                        <button class="text-left text-sm text-text-primary hover:text-primary report-detail-btn" data-id="${report.id}">
+                            ${report.content.length > 50 ? report.content.substring(0, 50) + '...' : report.content}
+                        </button>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">${report.reporter}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">${report.time}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full status-${getStatusClass(report.status)}">
+                            ${getStatusText(report.status)}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                        <button class="text-primary hover:text-primary-dark report-detail-btn" data-id="${report.id}" title="查看详情">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        ${report.status === 'unprocessed' ? `
+                            <button class="text-success hover:text-green-600 report-process-btn" data-id="${report.id}" title="标记已处理">
+                                <i class="fas fa-check"></i>
+                            </button>
+                        ` : ''}
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            // 绑定事件
+            bindReportsEvents();
+        }
+
+        // 绑定树洞帖子事件
+        function bindPostsEvents() {
+            // 复选框事件
+            document.querySelectorAll('.posts-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const postId = this.dataset.id;
+                    if (this.checked) {
+                        selectedItems.posts.push(postId);
+                    } else {
+                        selectedItems.posts = selectedItems.posts.filter(id => id !== postId);
+                    }
+                    updateBatchButtons();
+                });
+            });
+
+            // 查看详情事件
+            document.querySelectorAll('.post-detail-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const postId = this.dataset.id;
+                    showPostDetail(postId);
+                });
+            });
+
+            // 通过事件
+            document.querySelectorAll('.post-approve-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const postId = this.dataset.id;
+                    showConfirmModal('approve', 'post', postId, '确定要通过这个帖子吗？');
+                });
+            });
+
+            // 驳回事件
+            document.querySelectorAll('.post-reject-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const postId = this.dataset.id;
+                    showConfirmModal('reject', 'post', postId, '确定要驳回这个帖子吗？');
+                });
+            });
+
+            // 删除事件
+            document.querySelectorAll('.post-delete-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const postId = this.dataset.id;
+                    showConfirmModal('delete', 'post', postId, '确定要删除这个帖子吗？');
+                });
+            });
+
+            // 全选事件
+            document.querySelector('#posts-select-all').addEventListener('change', function() {
+                const checkboxes = document.querySelectorAll('.posts-checkbox');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = this.checked;
+                    const postId = checkbox.dataset.id;
+                    if (this.checked) {
+                        if (!selectedItems.posts.includes(postId)) {
+                            selectedItems.posts.push(postId);
+                        }
+                    } else {
+                        selectedItems.posts = selectedItems.posts.filter(id => id !== postId);
+                    }
+                });
+                updateBatchButtons();
+            });
+        }
+
+        // 绑定评论事件
+        function bindCommentsEvents() {
+            // 复选框事件
+            document.querySelectorAll('.comments-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const commentId = this.dataset.id;
+                    if (this.checked) {
+                        selectedItems.comments.push(commentId);
+                    } else {
+                        selectedItems.comments = selectedItems.comments.filter(id => id !== commentId);
+                    }
+                    updateBatchButtons();
+                });
+            });
+
+            // 查看详情事件
+            document.querySelectorAll('.comment-detail-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const commentId = this.dataset.id;
+                    showCommentDetail(commentId);
+                });
+            });
+
+            // 删除事件
+            document.querySelectorAll('.comment-delete-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const commentId = this.dataset.id;
+                    showConfirmModal('delete', 'comment', commentId, '确定要删除这个评论吗？');
+                });
+            });
+
+            // 全选事件
+            document.querySelector('#comments-select-all').addEventListener('change', function() {
+                const checkboxes = document.querySelectorAll('.comments-checkbox');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = this.checked;
+                    const commentId = checkbox.dataset.id;
+                    if (this.checked) {
+                        if (!selectedItems.comments.includes(commentId)) {
+                            selectedItems.comments.push(commentId);
+                        }
+                    } else {
+                        selectedItems.comments = selectedItems.comments.filter(id => id !== commentId);
+                    }
+                });
+                updateBatchButtons();
+            });
+        }
+
+        // 绑定举报事件
+        function bindReportsEvents() {
+            // 复选框事件
+            document.querySelectorAll('.reports-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const reportId = this.dataset.id;
+                    if (this.checked) {
+                        selectedItems.reports.push(reportId);
+                    } else {
+                        selectedItems.reports = selectedItems.reports.filter(id => id !== reportId);
+                    }
+                    updateBatchButtons();
+                });
+            });
+
+            // 查看详情事件
+            document.querySelectorAll('.report-detail-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const reportId = this.dataset.id;
+                    showReportDetail(reportId);
+                });
+            });
+
+            // 标记已处理事件
+            document.querySelectorAll('.report-process-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const reportId = this.dataset.id;
+                    showConfirmModal('process', 'report', reportId, '确定要标记这个举报为已处理吗？');
+                });
+            });
+
+            // 全选事件
+            document.querySelector('#reports-select-all').addEventListener('change', function() {
+                const checkboxes = document.querySelectorAll('.reports-checkbox');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = this.checked;
+                    const reportId = checkbox.dataset.id;
+                    if (this.checked) {
+                        if (!selectedItems.reports.includes(reportId)) {
+                            selectedItems.reports.push(reportId);
+                        }
+                    } else {
+                        selectedItems.reports = selectedItems.reports.filter(id => id !== reportId);
+                    }
+                });
+                updateBatchButtons();
+            });
+        }
+
+        // 绑定搜索事件
+        function bindSearchEvents() {
+            // 树洞帖子搜索
+            document.querySelector('#posts-search-btn').addEventListener('click', function() {
+                const searchTerm = document.querySelector('#posts-search').value;
+                const status = document.querySelector('#posts-status').value;
+                const startDate = document.querySelector('#posts-start-date').value;
+                const endDate = document.querySelector('#posts-end-date').value;
+                console.log('搜索帖子:', { searchTerm, status, startDate, endDate });
+                // 这里应该调用API进行搜索
+            });
+
+            document.querySelector('#posts-reset-btn').addEventListener('click', function() {
+                document.querySelector('#posts-search').value = '';
+                document.querySelector('#posts-status').value = '';
+                document.querySelector('#posts-start-date').value = '';
+                document.querySelector('#posts-end-date').value = '';
+            });
+
+            // 评论搜索
+            document.querySelector('#comments-search-btn').addEventListener('click', function() {
+                const searchTerm = document.querySelector('#comments-search').value;
+                const status = document.querySelector('#comments-status').value;
+                const startDate = document.querySelector('#comments-start-date').value;
+                const endDate = document.querySelector('#comments-end-date').value;
+                console.log('搜索评论:', { searchTerm, status, startDate, endDate });
+                // 这里应该调用API进行搜索
+            });
+
+            document.querySelector('#comments-reset-btn').addEventListener('click', function() {
+                document.querySelector('#comments-search').value = '';
+                document.querySelector('#comments-status').value = '';
+                document.querySelector('#comments-start-date').value = '';
+                document.querySelector('#comments-end-date').value = '';
+            });
+
+            // 举报搜索
+            document.querySelector('#reports-search-btn').addEventListener('click', function() {
+                const searchTerm = document.querySelector('#reports-search').value;
+                const status = document.querySelector('#reports-status').value;
+                const startDate = document.querySelector('#reports-start-date').value;
+                const endDate = document.querySelector('#reports-end-date').value;
+                console.log('搜索举报:', { searchTerm, status, startDate, endDate });
+                // 这里应该调用API进行搜索
+            });
+
+            document.querySelector('#reports-reset-btn').addEventListener('click', function() {
+                document.querySelector('#reports-search').value = '';
+                document.querySelector('#reports-status').value = '';
+                document.querySelector('#reports-start-date').value = '';
+                document.querySelector('#reports-end-date').value = '';
+            });
+        }
+
+        // 绑定批量操作事件
+        function bindBatchOperations() {
+            // 批量通过帖子
+            document.querySelector('#posts-batch-approve').addEventListener('click', function() {
+                if (selectedItems.posts.length > 0) {
+                    showConfirmModal('batch_approve', 'post', selectedItems.posts, `确定要批量通过选中的 ${selectedItems.posts.length} 个帖子吗？`);
+                }
+            });
+
+            // 批量驳回帖子
+            document.querySelector('#posts-batch-reject').addEventListener('click', function() {
+                if (selectedItems.posts.length > 0) {
+                    showConfirmModal('batch_reject', 'post', selectedItems.posts, `确定要批量驳回选中的 ${selectedItems.posts.length} 个帖子吗？`);
+                }
+            });
+
+            // 批量删除帖子
+            document.querySelector('#posts-batch-delete').addEventListener('click', function() {
+                if (selectedItems.posts.length > 0) {
+                    showConfirmModal('batch_delete', 'post', selectedItems.posts, `确定要批量删除选中的 ${selectedItems.posts.length} 个帖子吗？`);
+                }
+            });
+
+            // 批量删除评论
+            document.querySelector('#comments-batch-delete').addEventListener('click', function() {
+                if (selectedItems.comments.length > 0) {
+                    showConfirmModal('batch_delete', 'comment', selectedItems.comments, `确定要批量删除选中的 ${selectedItems.comments.length} 个评论吗？`);
+                }
+            });
+
+            // 批量标记已处理举报
+            document.querySelector('#reports-batch-process').addEventListener('click', function() {
+                if (selectedItems.reports.length > 0) {
+                    showConfirmModal('batch_process', 'report', selectedItems.reports, `确定要批量标记选中的 ${selectedItems.reports.length} 个举报为已处理吗？`);
+                }
+            });
+        }
+
+        // 绑定分页事件
+        function bindPaginationEvents() {
+            // 树洞帖子分页
+            document.querySelector('#posts-page-size').addEventListener('change', function() {
+                pageSize.posts = parseInt(this.value);
+                currentPage.posts = 1;
+                renderPostsTable();
+            });
+
+            document.querySelector('#posts-prev-page').addEventListener('click', function() {
+                if (currentPage.posts > 1) {
+                    currentPage.posts--;
+                    renderPostsTable();
+                }
+            });
+
+            document.querySelector('#posts-next-page').addEventListener('click', function() {
+                const totalPages = Math.ceil(mockPosts.length / pageSize.posts);
+                if (currentPage.posts < totalPages) {
+                    currentPage.posts++;
+                    renderPostsTable();
+                }
+            });
+
+            // 评论分页
+            document.querySelector('#comments-page-size').addEventListener('change', function() {
+                pageSize.comments = parseInt(this.value);
+                currentPage.comments = 1;
+                renderCommentsTable();
+            });
+
+            document.querySelector('#comments-prev-page').addEventListener('click', function() {
+                if (currentPage.comments > 1) {
+                    currentPage.comments--;
+                    renderCommentsTable();
+                }
+            });
+
+            document.querySelector('#comments-next-page').addEventListener('click', function() {
+                const totalPages = Math.ceil(mockComments.length / pageSize.comments);
+                if (currentPage.comments < totalPages) {
+                    currentPage.comments++;
+                    renderCommentsTable();
+                }
+            });
+
+            // 举报分页
+            document.querySelector('#reports-page-size').addEventListener('change', function() {
+                pageSize.reports = parseInt(this.value);
+                currentPage.reports = 1;
+                renderReportsTable();
+            });
+
+            document.querySelector('#reports-prev-page').addEventListener('click', function() {
+                if (currentPage.reports > 1) {
+                    currentPage.reports--;
+                    renderReportsTable();
+                }
+            });
+
+            document.querySelector('#reports-next-page').addEventListener('click', function() {
+                const totalPages = Math.ceil(mockReports.length / pageSize.reports);
+                if (currentPage.reports < totalPages) {
+                    currentPage.reports++;
+                    renderReportsTable();
+                }
+            });
+        }
+
+        // 绑定详情模态框事件
+        function bindDetailModalEvents() {
+            document.querySelector('#close-detail-modal').addEventListener('click', function() {
+                document.querySelector('#content-detail-modal').classList.add('hidden');
+            });
+
+            // 点击模态框背景关闭
+            document.querySelector('#content-detail-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                }
+            });
+        }
+
+        // 绑定确认模态框事件
+        function bindConfirmModalEvents() {
+            document.querySelector('#confirm-cancel').addEventListener('click', function() {
+                document.querySelector('#confirm-modal').classList.add('hidden');
+            });
+
+            document.querySelector('#confirm-ok').addEventListener('click', function() {
+                // 执行确认操作
+                const action = this.dataset.action;
+                const type = this.dataset.type;
+                const ids = this.dataset.ids ? JSON.parse(this.dataset.ids) : this.dataset.id;
+                
+                if (action === 'approve') {
+                    handlePostApprove(ids);
+                } else if (action === 'reject') {
+                    handlePostReject(ids);
+                } else if (action === 'delete') {
+                    if (type === 'post') {
+                        handlePostDelete(ids);
+                    } else if (type === 'comment') {
+                        handleCommentDelete(ids);
+                    }
+                } else if (action === 'process') {
+                    handleReportProcess(ids);
+                } else if (action === 'batch_approve') {
+                    handleBatchPostApprove(ids);
+                } else if (action === 'batch_reject') {
+                    handleBatchPostReject(ids);
+                } else if (action === 'batch_delete') {
+                    if (type === 'post') {
+                        handleBatchPostDelete(ids);
+                    } else if (type === 'comment') {
+                        handleBatchCommentDelete(ids);
+                    }
+                } else if (action === 'batch_process') {
+                    handleBatchReportProcess(ids);
+                }
+                
+                document.querySelector('#confirm-modal').classList.add('hidden');
+            });
+
+            // 点击模态框背景关闭
+            document.querySelector('#confirm-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                }
+            });
+        }
+
+        // 显示帖子详情
+        function showPostDetail(postId) {
+            const post = mockPosts.find(p => p.id === postId);
+            if (post) {
+                const modalBody = document.querySelector('#content-detail-body');
+                modalBody.innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="text-sm font-medium text-text-secondary mb-2">帖子ID</h4>
+                            <p class="text-sm text-text-primary">${post.id}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-text-secondary mb-2">内容</h4>
+                            <p class="text-sm text-text-primary whitespace-pre-line">${post.content}</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <h4 class="text-sm font-medium text-text-secondary mb-2">发布用户</h4>
+                                <p class="text-sm text-text-primary">${post.user}</p>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-medium text-text-secondary mb-2">发布时间</h4>
+                                <p class="text-sm text-text-primary">${post.time}</p>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-medium text-text-secondary mb-2">状态</h4>
+                                <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full status-${getStatusClass(post.status)}">
+                                    ${getStatusText(post.status)}
+                                </span>
+                            </div>
+                            <div>
+                                <h4 class="text-smfont-medium text-text-secondary mb-2">互动数据</h4>
+                                <p class="text-sm text-text-primary">点赞: ${post.likes} | 评论: ${post.comments}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.querySelector('#content-detail-modal').classList.remove('hidden');
+            }
+        }
+
+        // 显示评论详情
+        function showCommentDetail(commentId) {
+            const comment = mockComments.find(c => c.id === commentId);
+            if (comment) {
+                const modalBody = document.querySelector('#content-detail-body');
+                modalBody.innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="text-sm font-medium text-text-secondary mb-2">评论ID</h4>
+                            <p class="text-sm text-text-primary">${comment.id}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-text-secondary mb-2">评论内容</h4>
+                            <p class="text-sm text-text-primary whitespace-pre-line">${comment.content}</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <h4 class="text-sm font-medium text-text-secondary mb-2">所属帖子</h4>
+                                <p class="text-sm text-text-primary">${comment.post}</p>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-medium text-text-secondary mb-2">评论用户</h4>
+                                <p class="text-sm text-text-primary">${comment.user}</p>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-medium text-text-secondary mb-2">评论时间</h4>
+                                <p class="text-sm text-text-primary">${comment.time}</p>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-medium text-text-secondary mb-2">状态</h4>
+                                <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full status-${getStatusClass(comment.status)}">
+                                    ${getStatusText(comment.status)}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.querySelector('#content-detail-modal').classList.remove('hidden');
+            }
+        }
+
+        // 显示举报详情
+        function showReportDetail(reportId) {
+            const report = mockReports.find(r => r.id === reportId);
+            if (report) {
+                const modalBody = document.querySelector('#content-detail-body');
+                modalBody.innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="text-sm font-medium text-text-secondary mb-2">举报ID</h4>
+                            <p class="text-sm text-text-primary">${report.id}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-text-secondary mb-2">被举报类型</h4>
+                            <p class="text-sm text-text-primary">${report.type === 'post' ? '树洞帖子' : '评论'}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-text-secondary mb-2">被举报内容</h4>
+                            <p class="text-sm text-text-primary whitespace-pre-line">${report.content}</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <h4 class="text-sm font-medium text-text-secondary mb-2">举报人</h4>
+                                <p class="text-sm text-text-primary">${report.reporter}</p>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-medium text-text-secondary mb-2">举报时间</h4>
+                                <p class="text-sm text-text-primary">${report.time}</p>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-medium text-text-secondary mb-2">状态</h4>
+                                <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full status-${getStatusClass(report.status)}">
+                                    ${getStatusText(report.status)}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.querySelector('#content-detail-modal').classList.remove('hidden');
+            }
+        }
+
+        // 显示确认模态框
+        function showConfirmModal(action, type, ids, message) {
+            const modal = document.querySelector('#confirm-modal');
+            const messageEl = document.querySelector('#confirm-message');
+            const okBtn = document.querySelector('#confirm-ok');
+            const iconEl = document.querySelector('#confirm-icon');
+            
+            messageEl.textContent = message;
+            
+            // 设置按钮数据
+            okBtn.dataset.action = action;
+            okBtn.dataset.type = type;
+            
+            if (Array.isArray(ids)) {
+                okBtn.dataset.ids = JSON.stringify(ids);
+                okBtn.removeAttribute('data-id');
+            } else {
+                okBtn.dataset.id = ids;
+                okBtn.removeAttribute('data-ids');
+            }
+            
+            // 设置图标和按钮颜色
+            if (action.includes('approve') || action.includes('process')) {
+                iconEl.className = 'w-12 h-12 bg-success bg-opacity-10 rounded-lg flex items-center justify-center mr-4';
+                iconEl.innerHTML = '<i class="fas fa-check text-success text-xl"></i>';
+                okBtn.className = 'px-4 py-2 bg-success text-white rounded-lg text-sm font-medium hover:bg-green-600';
+            } else if (action.includes('reject')) {
+                iconEl.className = 'w-12 h-12 bg-warning bg-opacity-10 rounded-lg flex items-center justify-center mr-4';
+                iconEl.innerHTML = '<i class="fas fa-exclamation-triangle text-warning text-xl"></i>';
+                okBtn.className = 'px-4 py-2 bg-warning text-white rounded-lg text-sm font-medium hover:bg-yellow-600';
+            } else if (action.includes('delete')) {
+                iconEl.className = 'w-12 h-12 bg-danger bg-opacity-10 rounded-lg flex items-center justify-center mr-4';
+                iconEl.innerHTML = '<i class="fas fa-trash text-danger text-xl"></i>';
+                okBtn.className = 'px-4 py-2 bg-danger text-white rounded-lg text-sm font-medium hover:bg-red-600';
+            }
+            
+            modal.classList.remove('hidden');
+        }
+
+        // 处理帖子通过
+        function handlePostApprove(postId) {
+            const post = mockPosts.find(p => p.id === postId);
+            if (post) {
+                post.status = 'approved';
+                renderPostsTable();
+                console.log('帖子已通过:', postId);
+            }
+        }
+
+        // 处理帖子驳回
+        function handlePostReject(postId) {
+            const post = mockPosts.find(p => p.id === postId);
+            if (post) {
+                post.status = 'rejected';
+                renderPostsTable();
+                console.log('帖子已驳回:', postId);
+            }
+        }
+
+        // 处理帖子删除
+        function handlePostDelete(postId) {
+            const index = mockPosts.findIndex(p => p.id === postId);
+            if (index > -1) {
+                mockPosts.splice(index, 1);
+                renderPostsTable();
+                console.log('帖子已删除:', postId);
+            }
+        }
+
+        // 处理评论删除
+        function handleCommentDelete(commentId) {
+            const comment = mockComments.find(c => c.id === commentId);
+            if (comment) {
+                comment.status = 'deleted';
+                renderCommentsTable();
+                console.log('评论已删除:', commentId);
+            }
+        }
+
+        // 处理举报标记已处理
+        function handleReportProcess(reportId) {
+            const report = mockReports.find(r => r.id === reportId);
+            if (report) {
+                report.status = 'processed';
+                renderReportsTable();
+                console.log('举报已标记为已处理:', reportId);
+            }
+        }
+
+        // 批量处理帖子通过
+        function handleBatchPostApprove(postIds) {
+            postIds.forEach(postId => {
+                const post = mockPosts.find(p => p.id === postId);
+                if (post) {
+                    post.status = 'approved';
+                }
+            });
+            renderPostsTable();
+            console.log('批量通过帖子:', postIds);
+        }
+
+        // 批量处理帖子驳回
+        function handleBatchPostReject(postIds) {
+            postIds.forEach(postId => {
+                const post = mockPosts.find(p => p.id === postId);
+                if (post) {
+                    post.status = 'rejected';
+                }
+            });
+            renderPostsTable();
+            console.log('批量驳回帖子:', postIds);
+        }
+
+        // 批量处理帖子删除
+        function handleBatchPostDelete(postIds) {
+            postIds.forEach(postId => {
+                const index = mockPosts.findIndex(p => p.id === postId);
+                if (index > -1) {
+                    mockPosts.splice(index, 1);
+                }
+            });
+            renderPostsTable();
+            console.log('批量删除帖子:', postIds);
+        }
+
+        // 批量处理评论删除
+        function handleBatchCommentDelete(commentIds) {
+            commentIds.forEach(commentId => {
+                const comment = mockComments.find(c => c.id === commentId);
+                if (comment) {
+                    comment.status = 'deleted';
+                }
+            });
+            renderCommentsTable();
+            console.log('批量删除评论:', commentIds);
+        }
+
+        // 批量处理举报标记已处理
+        function handleBatchReportProcess(reportIds) {
+            reportIds.forEach(reportId => {
+                const report = mockReports.find(r => r.id === reportId);
+                if (report) {
+                    report.status = 'processed';
+                }
+            });
+            renderReportsTable();
+            console.log('批量标记举报已处理:', reportIds);
+        }
+
+        // 更新批量操作按钮状态
+        function updateBatchButtons() {
+            const postsCount = selectedItems.posts.length;
+            const commentsCount = selectedItems.comments.length;
+            const reportsCount = selectedItems.reports.length;
+            
+            // 树洞帖子批量按钮
+            document.querySelector('#posts-batch-approve').disabled = postsCount === 0;
+            document.querySelector('#posts-batch-reject').disabled = postsCount === 0;
+            document.querySelector('#posts-batch-delete').disabled = postsCount === 0;
+            
+            // 评论批量按钮
+            document.querySelector('#comments-batch-delete').disabled = commentsCount === 0;
+            
+            // 举报批量按钮
+            document.querySelector('#reports-batch-process').disabled = reportsCount === 0;
+        }
+
+        // 获取状态样式类
+        function getStatusClass(status) {
+            const statusClasses = {
+                'pending_review': 'pending',
+                'approved': 'approved',
+                'rejected': 'rejected',
+                'deleted': 'deleted',
+                'normal': 'normal',
+                'processed': 'processed',
+                'unprocessed': 'unprocessed',
+                'invalid': 'rejected'
+            };
+            return statusClasses[status] || 'normal';
+        }
+
+        // 获取状态显示文本
+        function getStatusText(status) {
+            const statusTexts = {
+                'pending_review': '待审核',
+                'approved': '已通过',
+                'rejected': '已驳回',
+                'deleted': '已删除',
+                'normal': '正常',
+                'processed': '已处理',
+                'unprocessed': '待处理',
+                'invalid': '无效'
+            };
+            return statusTexts[status] || status;
+        }
+    </script>
+</body>
+</html>

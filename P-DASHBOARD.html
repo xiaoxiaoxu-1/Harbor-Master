@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心屿管理后台 - 仪表盘</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script src="https://unpkg.byted-static.com/chart.js/4.5.0/dist/chart.umd.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-light': '#f8fafc',
+                        'bg-card': '#ffffff',
+                        'border-light': '#e5e7eb'
+                    },
+                    boxShadow: {
+                        'card': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: width 0.3s ease-in-out;
+        }
+        
+        .card-hover:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transform: translateY(-1px);
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .menu-item-active {
+            background-color: #f3f4f6;
+            border-right: 3px solid #6366f1;
+            color: #6366f1;
+        }
+        
+        .menu-item:hover {
+            background-color: #f9fafb;
+            color: #6366f1;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid #e5e7eb;
+        }
+        
+        .metric-card:hover {
+            border-color: #6366f1;
+        }
+    </style>
+</head>
+<body class="bg-bg-light min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- 左侧：Logo和菜单切换 -->
+            <div class="flex items-center space-x-4">
+                <button id="sidebar-toggle" class="p-2 rounded-lg hover:bg-gray-100 lg:hidden">
+                    <i class="fas fa-bars text-gray-600"></i>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-heart text-white text-sm"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-text-primary">心屿管理后台</h1>
+                </div>
+            </div>
+            
+            <!-- 中间：搜索框 -->
+            <div id="global-search" class="hidden md:flex flex-1 max-w-md mx-8">
+                <div class="relative w-full">
+                    <input type="text" placeholder="搜索用户、内容..." 
+                           class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧：通知和用户 -->
+            <div class="flex items-center space-x-4">
+                <button id="notification-btn" class="relative p-2 rounded-lg hover:bg-gray-100">
+                    <i class="fas fa-bell text-gray-600"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <img src="https://s.coze.cn/image/asCDH41bcpc/" 
+                         alt="管理员头像" class="w-8 h-8 rounded-full" data-category="人物">
+                    <span class="hidden md:block text-sm font-medium text-text-primary">管理员</span>
+                    <button id="user-menu-btn" class="p-1 rounded-lg hover:bg-gray-100">
+                        <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 左侧菜单 -->
+    <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-60 bg-white border-r border-border-light sidebar-transition z-40 lg:translate-x-0 -translate-x-full">
+        <nav class="p-4 space-y-2">
+            <a href="#" id="nav-dashboard" class="menu-item menu-item-active flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium">
+                <i class="fas fa-tachometer-alt w-5"></i>
+                <span>仪表盘</span>
+            </a>
+            <a href="P-USER_MANAGEMENT.html" id="nav-user-management" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-users w-5"></i>
+                <span>用户管理</span>
+            </a>
+            <a href="P-CONTENT_MANAGEMENT.html" id="nav-content-management" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-file-alt w-5"></i>
+                <span>资料库管理</span>
+            </a>
+            <a href="P-CONTENT_REVIEW.html" id="nav-content-review" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-moderator-tools w-5"></i>
+                <span>内容审核</span>
+            </a>
+            <a href="P-DATA_ANALYTICS.html" id="nav-data-analytics" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-chart-line w-5"></i>
+                <span>数据分析</span>
+            </a>
+            <a href="P-SYSTEM_SETTINGS.html" id="nav-system-settings" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-cog w-5"></i>
+                <span>系统设置</span>
+            </a>
+            <a href="P-OPERATION_LOG.html" id="nav-operation-log" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-history w-5"></i>
+                <span>操作日志</span>
+            </a>
+            <a href="P-PERSONAL_CENTER.html" id="nav-personal-center" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-user w-5"></i>
+                <span>个人中心</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main id="main-content" class="lg:ml-60 pt-16 min-h-screen">
+        <div class="p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-text-primary">仪表盘</h2>
+                        <nav class="flex items-center space-x-2 text-sm text-text-secondary mt-1">
+                            <span>首页</span>
+                        </nav>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <button id="refresh-btn" class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-text-secondary hover:bg-gray-50">
+                            <i class="fas fa-sync-alt mr-2"></i>刷新数据
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 核心数据指标区 -->
+            <div id="metrics-section" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="metric-card card-hover rounded-xl p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-text-secondary">总用户数</p>
+                            <p class="text-3xl font-bold text-text-primary mt-2">1,247</p>
+                            <p class="text-sm text-success mt-1">
+                                <i class="fas fa-arrow-up mr-1"></i>+12.5%
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 bg-primary bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-users text-primary text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="metric-card card-hover rounded-xl p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-text-secondary">活跃用户数</p>
+                            <p class="text-3xl font-bold text-text-primary mt-2">892</p>
+                            <p class="text-sm text-success mt-1">
+                                <i class="fas fa-arrow-up mr-1"></i>+8.3%
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 bg-secondary bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-chart-line text-secondary text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="metric-card card-hover rounded-xl p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-text-secondary">待审核帖子</p>
+                            <p class="text-3xl font-bold text-text-primary mt-2">23</p>
+                            <p class="text-sm text-warning mt-1">
+                                <i class="fas fa-clock mr-1"></i>需要处理
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 bg-warning bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-clipboard-check text-warning text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="metric-card card-hover rounded-xl p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-text-secondary">今日发帖数</p>
+                            <p class="text-3xl font-bold text-text-primary mt-2">156</p>
+                            <p class="text-sm text-info mt-1">
+                                <i class="fas fa-arrow-up mr-1"></i>+15.2%
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 bg-tertiary bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-edit text-tertiary text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据趋势图表区 -->
+            <div id="charts-section" class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">用户增长趋势</h3>
+                        <select id="user-growth-period" class="text-sm border border-gray-300 rounded-lg px-3 py-1">
+                            <option value="7">近7天</option>
+                            <option value="30">近30天</option>
+                            <option value="90">近90天</option>
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="user-growth-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">情绪分布趋势</h3>
+                        <select id="mood-period" class="text-sm border border-gray-300 rounded-lg px-3 py-1">
+                            <option value="today">今日</option>
+                            <option value="week">本周</option>
+                            <option value="month">本月</option>
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="mood-distribution-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 待办事项提醒区 -->
+            <div id="todo-section" class="bg-white rounded-xl shadow-card p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-text-primary">待办事项</h3>
+                    <a href="P-CONTENT_REVIEW.html" id="view-all-todos" class="text-sm text-primary hover:text-primary-dark">查看全部</a>
+                </div>
+                <div class="space-y-4">
+                    <div id="pending-users-todo" class="flex items-center justify-between p-4 bg-red-50 border border-red-200 rounded-lg cursor-pointer">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-2 h-2 bg-danger rounded-full"></div>
+                            <div>
+                                <p class="text-sm font-medium text-text-primary">待审核用户</p>
+                                <p class="text-xs text-text-secondary">有12个新用户注册等待审核</p>
+                            </div>
+                        </div>
+                        <button class="px-3 py-1 bg-danger text-white text-xs rounded-lg hover:bg-red-600">
+                            立即处理
+                        </button>
+                    </div>
+
+                    <div id="pending-posts-todo" class="flex items-center justify-between p-4 bg-yellow-50 border border-yellow-200 rounded-lg cursor-pointer">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-2 h-2 bg-warning rounded-full"></div>
+                            <div>
+                                <p class="text-sm font-medium text-text-primary">待审核帖子</p>
+                                <p class="text-xs text-text-secondary">有23个树洞帖子等待审核</p>
+                            </div>
+                        </div>
+                        <button class="px-3 py-1 bg-warning text-white text-xs rounded-lg hover:bg-yellow-600">
+                            立即处理
+                        </button>
+                    </div>
+
+                    <div id="pending-reports-todo" class="flex items-center justify-between p-4 bg-blue-50 border border-blue-200 rounded-lg cursor-pointer">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-2 h-2 bg-info rounded-full"></div>
+                            <div>
+                                <p class="text-sm font-medium text-text-primary">待处理举报</p>
+                                <p class="text-xs text-text-secondary">有5个用户举报等待处理</p>
+                            </div>
+                        </div>
+                        <button class="px-3 py-1 bg-info text-white text-xs rounded-lg hover:bg-blue-600">
+                            立即处理
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 右侧面板（仅在大屏幕显示） -->
+    <aside id="right-panel" class="hidden xl:block fixed right-0 top-16 bottom-0 w-80 bg-white border-l border-border-light p-6 overflow-y-auto">
+        <!-- 快捷功能入口区 -->
+        <div class="mb-8">
+            <h3 class="text-lg font-semibold text-text-primary mb-4">快捷操作</h3>
+            <div class="space-y-3">
+                <button id="quick-review-btn" class="w-full flex items-center space-x-3 p-3 bg-primary bg-opacity-10 text-primary rounded-lg hover:bg-opacity-20 transition-colors">
+                    <i class="fas fa-moderator-tools"></i>
+                    <span class="text-sm font-medium">快速审核</span>
+                </button>
+                <button id="publish-article-btn" class="w-full flex items-center space-x-3 p-3 bg-secondary bg-opacity-10 text-secondary rounded-lg hover:bg-opacity-20 transition-colors">
+                    <i class="fas fa-file-alt"></i>
+                    <span class="text-sm font-medium">发布文章</span>
+                </button>
+                <button id="view-logs-btn" class="w-full flex items-center space-x-3 p-3 bg-tertiary bg-opacity-10 text-tertiary rounded-lg hover:bg-opacity-20 transition-colors">
+                    <i class="fas fa-history"></i>
+                    <span class="text-sm font-medium">查看日志</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 系统状态监控区 -->
+        <div>
+            <h3 class="text-lg font-semibold text-text-primary mb-4">系统状态</h3>
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-2 h-2 bg-success rounded-full"></div>
+                        <span class="text-sm text-text-secondary">服务器状态</span>
+                    </div>
+                    <span class="text-xs bg-success bg-opacity-10 text-success px-2 py-1 rounded-full">正常</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-2 h-2 bg-success rounded-full"></div>
+                        <span class="text-sm text-text-secondary">数据库连接</span>
+                    </div>
+                    <span class="text-xs bg-success bg-opacity-10 text-success px-2 py-1 rounded-full">正常</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-2 h-2 bg-warning rounded-full"></div>
+                        <span class="text-sm text-text-secondary">CPU使用率</span>
+                    </div>
+                    <span class="text-xs bg-warning bg-opacity-10 text-warning px-2 py-1 rounded-full">72%</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-2 h-2 bg-success rounded-full"></div>
+                        <span class="text-sm text-text-secondary">内存使用率</span>
+                    </div>
+                    <span class="text-xs bg-success bg-opacity-10 text-success px-2 py-1 rounded-full">45%</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 侧边栏遮罩层 -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden hidden"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 侧边栏切换
+            const sidebarToggle = document.querySelector('#sidebar-toggle');
+            const sidebar = document.querySelector('#sidebar');
+            const sidebarOverlay = document.querySelector('#sidebar-overlay');
+
+            sidebarToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('-translate-x-full');
+                sidebarOverlay.classList.toggle('hidden');
+            });
+
+            sidebarOverlay.addEventListener('click', () => {
+                sidebar.classList.add('-translate-x-full');
+                sidebarOverlay.classList.add('hidden');
+            });
+
+            // 用户菜单切换
+            const userMenuBtn = document.querySelector('#user-menu-btn');
+            userMenuBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                // 这里可以添加用户菜单下拉逻辑
+                console.log('用户菜单点击');
+            });
+
+            // 通知按钮点击
+            const notificationBtn = document.querySelector('#notification-btn');
+            notificationBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                // 这里可以添加通知面板逻辑
+                console.log('通知按钮点击');
+            });
+
+            // 刷新按钮
+            const refreshBtn = document.querySelector('#refresh-btn');
+            refreshBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                // 这里可以添加数据刷新逻辑
+                console.log('刷新数据');
+                // 模拟刷新效果
+                const icon = refreshBtn.querySelector('i');
+                icon.classList.add('fa-spin');
+                setTimeout(() => {
+                    icon.classList.remove('fa-spin');
+                }, 1000);
+            });
+
+            // 左侧菜单导航
+            document.querySelector('#nav-user-management').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-USER_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-content-review').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-CONTENT_REVIEW.html';
+            });
+
+            document.querySelector('#nav-data-analytics').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DATA_ANALYTICS.html';
+            });
+
+            document.querySelector('#nav-system-settings').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-SYSTEM_SETTINGS.html';
+            });
+
+            document.querySelector('#nav-operation-log').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-OPERATION_LOG.html';
+            });
+
+            document.querySelector('#nav-personal-center').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-PERSONAL_CENTER.html';
+            });
+
+            // 待办事项点击
+            document.querySelector('#pending-users-todo').addEventListener('click', function() {
+                window.location.href = 'P-USER_MANAGEMENT.html?status=pending_review';
+            });
+
+            document.querySelector('#pending-posts-todo').addEventListener('click', function() {
+                window.location.href = 'P-CONTENT_REVIEW.html?status=pending_review';
+            });
+
+            document.querySelector('#pending-reports-todo').addEventListener('click', function() {
+                window.location.href = 'P-CONTENT_REVIEW.html?tab=reports';
+            });
+
+            // 查看全部待办
+            document.querySelector('#view-all-todos').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-CONTENT_REVIEW.html';
+            });
+
+            // 快捷功能按钮
+            document.querySelector('#quick-review-btn').addEventListener('click', function() {
+                window.location.href = 'P-CONTENT_REVIEW.html?status=pending_review';
+            });
+
+            document.querySelector('#publish-article-btn').addEventListener('click', function() {
+                window.location.href = 'P-CONTENT_REVIEW.html?tab=knowledge_articles';
+            });
+
+            document.querySelector('#view-logs-btn').addEventListener('click', function() {
+                window.location.href = 'P-OPERATION_LOG.html';
+            });
+
+            // 图表时间范围选择器
+            document.querySelector('#user-growth-period').addEventListener('change', function() {
+                console.log('用户增长趋势时间范围变更为：', this.value);
+                // 这里可以重新加载图表数据
+            });
+
+            document.querySelector('#mood-period').addEventListener('change', function() {
+                console.log('情绪分布时间范围变更为：', this.value);
+                // 这里可以重新加载图表数据
+            });
+
+            // 初始化图表
+            initCharts();
+
+            // 响应式处理
+            handleResize();
+            window.addEventListener('resize', handleResize);
+        });
+
+        function initCharts() {
+            // 用户增长趋势图
+            const userGrowthCtx = document.querySelector('#user-growth-chart').getContext('2d');
+            new Chart(userGrowthCtx, {
+                type: 'line',
+                data: {
+                    labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                    datasets: [{
+                        label: '注册用户',
+                        data: [65, 78, 90, 81, 95, 102, 110],
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: '活跃用户',
+                        data: [45, 52, 68, 59, 72, 85, 92],
+                        borderColor: '#8b5cf6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#f3f4f6'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: '#f3f4f6'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 情绪分布饼图
+            const moodDistributionCtx = document.querySelector('#mood-distribution-chart').getContext('2d');
+            new Chart(moodDistributionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['开心', '平静', '难过', '焦虑', '兴奋'],
+                    datasets: [{
+                        data: [35, 25, 15, 12, 13],
+                        backgroundColor: [
+                            '#10b981',
+                            '#06b6d4',
+                            '#ef4444',
+                            '#f59e0b',
+                            '#8b5cf6'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        }
+                    }
+                }
+            });
+        }
+
+        function handleResize() {
+            const rightPanel = document.querySelector('#right-panel');
+            if (window.innerWidth >= 1500) {
+                rightPanel.classList.remove('hidden');
+            } else {
+                rightPanel.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>

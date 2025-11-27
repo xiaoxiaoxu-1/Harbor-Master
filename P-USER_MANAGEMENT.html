@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心屿管理后台 - 用户管理</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-light': '#f8fafc',
+                        'bg-card': '#ffffff',
+                        'border-light': '#e5e7eb'
+                    },
+                    boxShadow: {
+                        'card': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: width 0.3s ease-in-out;
+        }
+        
+        .card-hover:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transform: translateY(-1px);
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .menu-item-active {
+            background-color: #f3f4f6;
+            border-right: 3px solid #6366f1;
+            color: #6366f1;
+        }
+        
+        .menu-item:hover {
+            background-color: #f9fafb;
+            color: #6366f1;
+        }
+        
+        .table-row:hover {
+            background-color: #f9fafb;
+        }
+        
+        .status-pending {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        
+        .status-active {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status-banned {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-enter {
+            animation: modalEnter 0.3s ease-out;
+        }
+        
+        @keyframes modalEnter {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        .drawer-enter {
+            animation: drawerEnter 0.3s ease-out;
+        }
+        
+        @keyframes drawerEnter {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-bg-light min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- 左侧：Logo和菜单切换 -->
+            <div class="flex items-center space-x-4">
+                <button id="sidebar-toggle" class="p-2 rounded-lg hover:bg-gray-100 lg:hidden">
+                    <i class="fas fa-bars text-gray-600"></i>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-heart text-white text-sm"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-text-primary">心屿管理后台</h1>
+                </div>
+            </div>
+            
+            <!-- 中间：搜索框 -->
+            <div id="global-search" class="hidden md:flex flex-1 max-w-md mx-8">
+                <div class="relative w-full">
+                    <input type="text" placeholder="搜索用户、内容..." 
+                           class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧：通知和用户 -->
+            <div class="flex items-center space-x-4">
+                <button id="notification-btn" class="relative p-2 rounded-lg hover:bg-gray-100">
+                    <i class="fas fa-bell text-gray-600"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                <div class="flex items-center space-x-3">
+                    <img src="https://s.coze.cn/image/_5mi64IPis0/" 
+                         alt="管理员头像" class="w-8 h-8 rounded-full" data-category="人物">
+                    <span class="hidden md:block text-sm font-medium text-text-primary">管理员</span>
+                    <button id="user-menu-btn" class="p-1 rounded-lg hover:bg-gray-100">
+                        <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 左侧菜单 -->
+    <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-60 bg-white border-r border-border-light sidebar-transition z-40 lg:translate-x-0 -translate-x-full">
+        <nav class="p-4 space-y-2">
+            <a href="P-DASHBOARD.html" id="nav-dashboard" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-tachometer-alt w-5"></i>
+                <span>仪表盘</span>
+            </a>
+            <a href="#" id="nav-user-management" class="menu-item menu-item-active flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium">
+                <i class="fas fa-users w-5"></i>
+                <span>用户管理</span>
+            </a>
+            <a href="P-CONTENT_MANAGEMENT.html" id="nav-content-management" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-file-alt w-5"></i>
+                <span>资料库管理</span>
+            </a>
+            <a href="P-CONTENT_REVIEW.html" id="nav-content-review" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-moderator-tools w-5"></i>
+                <span>内容审核</span>
+            </a>
+            <a href="P-DATA_ANALYTICS.html" id="nav-data-analytics" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-chart-line w-5"></i>
+                <span>数据分析</span>
+            </a>
+            <a href="P-SYSTEM_SETTINGS.html" id="nav-system-settings" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-cog w-5"></i>
+                <span>系统设置</span>
+            </a>
+            <a href="P-OPERATION_LOG.html" id="nav-operation-log" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-history w-5"></i>
+                <span>操作日志</span>
+            </a>
+            <a href="P-PERSONAL_CENTER.html" id="nav-personal-center" class="menu-item flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium text-text-secondary">
+                <i class="fas fa-user w-5"></i>
+                <span>个人中心</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main id="main-content" class="lg:ml-60 pt-16 min-h-screen">
+        <div class="p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-text-primary">用户管理</h2>
+                        <nav class="flex items-center space-x-2 text-sm text-text-secondary mt-1">
+                            <a href="P-DASHBOARD.html" class="hover:text-primary">首页</a>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                            <span>用户管理</span>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工具栏区域 -->
+            <div id="toolbar" class="bg-white rounded-xl shadow-card p-6 mb-6">
+                <!-- 用户搜索筛选区 -->
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0 mb-4">
+                    <div class="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4 flex-1">
+                        <div class="relative flex-1">
+                            <input type="text" id="search-username" placeholder="搜索用户名或邮箱" 
+                                   class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                        <select id="filter-status" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <option value="">全部状态</option>
+                            <option value="pending">待审核</option>
+                            <option value="active">已激活</option>
+                            <option value="banned">已封禁</option>
+                        </select>
+                        <div class="flex space-x-2">
+                            <input type="date" id="start-date" 
+                                   class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <span class="flex items-center text-gray-400">至</span>
+                            <input type="date" id="end-date" 
+                                   class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button id="search-btn" class="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+                            <i class="fas fa-search mr-2"></i>搜索
+                        </button>
+                        <button id="reset-btn" class="px-6 py-2 bg-white border border-gray-300 text-text-secondary rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-offset-2">
+                            <i class="fas fa-undo mr-2"></i>重置
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 用户批量处理区 -->
+                <div class="flex items-center justify-between pt-4 border-t border-gray-200">
+                    <div class="flex items-center space-x-4">
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" id="select-all" class="rounded border-gray-300 text-primary focus:ring-primary">
+                            <span class="text-sm text-text-secondary">全选</span>
+                        </label>
+                        <span id="selected-count" class="text-sm text-text-secondary">已选择 0 项</span>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button id="batch-ban-btn" class="px-4 py-2 bg-danger text-white rounded-lg hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-danger focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                            <i class="fas fa-ban mr-2"></i>批量封禁
+                        </button>
+                        <button id="batch-unban-btn" class="px-4 py-2 bg-success text-white rounded-lg hover:bg-green-600 rounded-lg hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-success focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                            <i class="fas fa-check-circle mr-2"></i>批量解封
+                        </button>
+                        <button id="batch-export-btn" class="px-4 py-2 bg-info text-white rounded-lg hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-info focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                            <i class="fas fa-download mr-2"></i>批量导出
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据展示区域 -->
+            <div id="data-section" class="bg-white rounded-xl shadow-card overflow-hidden">
+                <!-- 用户列表展示区 -->
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50 border-b border-gray-200">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider w-12">
+                                    <input type="checkbox" id="header-checkbox" class="rounded border-gray-300 text-primary focus:ring-primary">
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="username">
+                                    用户名 <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="email">
+                                    邮箱 <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="created_at">
+                                    注册时间 <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="last_login">
+                                    最后登录 <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-primary" data-sort="status">
+                                    状态 <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                    操作
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-table-body" class="bg-white divide-y divide-gray-200">
+                            <!-- 用户数据将通过JavaScript动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 分页区域 -->
+                <div id="pagination-section" class="px-6 py-4 border-t border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-4">
+                            <span class="text-sm text-text-secondary">共 <span id="total-count">0</span> 条记录</span>
+                            <select id="page-size" class="px-3 py-1 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <option value="10">每页 10 条</option>
+                                <option value="20" selected>每页 20 条</option>
+                                <option value="50">每页 50 条</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button id="prev-page" class="px-3 py-1 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <div id="page-numbers" class="flex space-x-1">
+                                <!-- 页码按钮将通过JavaScript动态生成 -->
+                            </div>
+                            <button id="next-page" class="px-3 py-1 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 用户详情抽屉 -->
+    <div id="user-detail-drawer" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 modal-backdrop"></div>
+        <div class="absolute inset-y-0 right-0 w-full max-w-2xl bg-white shadow-xl drawer-enter">
+            <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                <h3 class="text-lg font-semibold text-text-primary">用户详情</h3>
+                <button id="close-drawer" class="p-2 rounded-lg hover:bg-gray-100">
+                    <i class="fas fa-times text-gray-400"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-screen">
+                <div id="user-detail-content">
+                    <!-- 用户详情内容将通过JavaScript动态生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑用户模态框 -->
+    <div id="edit-user-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 modal-backdrop"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-md w-full modal-enter">
+                <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-text-primary">编辑用户</h3>
+                    <button id="close-edit-modal" class="p-2 rounded-lg hover:bg-gray-100">
+                        <i class="fas fa-times text-gray-400"></i>
+                    </button>
+                </div>
+                <div class="p-6">
+                    <form id="edit-user-form" class="space-y-4">
+                        <div>
+                            <label for="edit-username" class="block text-sm font-medium text-text-primary mb-2">用户名</label>
+                            <input type="text" id="edit-username" name="username" 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <div>
+                            <label for="edit-email" class="block text-sm font-medium text-text-primary mb-2">邮箱</label>
+                            <input type="email" id="edit-email" name="email" 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <div>
+                            <label for="edit-bio" class="block text-sm font-medium text-text-primary mb-2">简介</label>
+                            <textarea id="edit-bio" name="bio" rows="3" 
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                      placeholder="用户简介..."></textarea>
+                        </div>
+                        <div>
+                            <label for="edit-status" class="block text-sm font-medium text-text-primary mb-2">状态</label>
+                            <select id="edit-status" name="status" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <option value="pending">待审核</option>
+                                <option value="active">已激活</option>
+                                <option value="banned">已封禁</option>
+                            </select>
+                        </div>
+                        <div class="flex space-x-3 pt-4">
+                            <button type="button" id="cancel-edit" class="flex-1 px-4 py-2 bg-white border border-gray-300 text-text-secondary rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-offset-2">
+                                取消
+                            </button>
+                            <button type="submit" class="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+                                保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 确认操作模态框 -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 modal-backdrop"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-md w-full modal-enter">
+                <div class="p-6 text-center">
+                    <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-exclamation-triangle text-danger text-2xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-text-primary mb-2">确认操作</h3>
+                    <p id="confirm-message" class="text-text-secondary mb-6">您确定要执行此操作吗？</p>
+                    <div class="flex space-x-3">
+                        <button id="cancel-confirm" class="flex-1 px-4 py-2 bg-white border border-gray-300 text-text-secondary rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-offset-2">
+                            取消
+                        </button>
+                        <button id="confirm-action" class="flex-1 px-4 py-2 bg-danger text-white rounded-lg hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-danger focus:ring-offset-2">
+                            确认
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 侧边栏遮罩层 -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden hidden"></div>
+
+    <script>
+        // 模拟用户数据
+        const mockUsers = [
+            {
+                id: 'user001',
+                username: '张同学',
+                email: 'zhang@example.com',
+                avatar: 'https://s.coze.cn/image/pJw8_Ial7lI/',
+                bio: '热爱生活的大学生',
+                status: 'active',
+                created_at: '2024-01-15 10:30:00',
+                last_login: '2024-03-18 15:20:00',
+                posts_count: 25,
+                comments_count: 120,
+                login_count: 156
+            },
+            {
+                id: 'user002',
+                username: '李小明',
+                email: 'li@example.com',
+                avatar: 'https://s.coze.cn/image/D_1FrZoWd9M/',
+                bio: '喜欢分享生活点滴',
+                status: 'pending',
+                created_at: '2024-03-18 09:15:00',
+                last_login: null,
+                posts_count: 0,
+                comments_count: 0,
+                login_count: 0
+            },
+            {
+                id: 'user003',
+                username: '王小花',
+                email: 'wang@example.com',
+                avatar: 'https://s.coze.cn/image/q3UpzjTS1qY/',
+                bio: '心理学专业在读',
+                status: 'active',
+                created_at: '2024-02-20 14:45:00',
+                last_login: '2024-03-18 14:10:00',
+                posts_count: 42,
+                comments_count: 89,
+                login_count: 203
+            },
+            {
+                id: 'user004',
+                username: '赵同学',
+                email: 'zhao@example.com',
+                avatar: 'https://s.coze.cn/image/piGAtIdzUZc/',
+                bio: '',
+                status: 'banned',
+                created_at: '2024-01-25 16:20:00',
+                last_login: '2024-03-10 08:30:00',
+                posts_count: 15,
+                comments_count: 67,
+                login_count: 89
+            },
+            {
+                id: 'user005',
+                username: '陈同学',
+                email: 'chen@example.com',
+                avatar: 'https://s.coze.cn/image/7SB2ouUMAZQ/',
+                bio: '喜欢音乐和电影',
+                status: 'active',
+                created_at: '2024-03-01 11:00:00',
+                last_login: '2024-03-18 16:45:00',
+                posts_count: 8,
+                comments_count: 34,
+                login_count: 67
+            }
+        ];
+
+        let currentUsers = [...mockUsers];
+        let selectedUsers = new Set();
+        let currentPage = 1;
+        let pageSize = 20;
+        let sortField = '';
+        let sortOrder = 'asc';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // 解析URL参数
+            function getUrlParams() {
+                const params = {};
+                const queryString = window.location.search.substring(1);
+                const urlParams = new URLSearchParams(queryString);
+                
+                for(const [key, value] of urlParams.entries()) {
+                    params[key] = value;
+                }
+                return params;
+            }
+
+            // 初始化页面
+            function initPage() {
+                const params = getUrlParams();
+                
+                // 如果有状态筛选参数，应用筛选
+                if (params.status) {
+                    document.querySelector('#filter-status').value = params.status;
+                    filterUsers();
+                } else {
+                    renderUserTable();
+                }
+                
+                updatePagination();
+            }
+
+            // 渲染用户表格
+            function renderUserTable() {
+                const tbody = document.querySelector('#user-table-body');
+                tbody.innerHTML = '';
+
+                const startIndex = (currentPage - 1) * pageSize;
+                const endIndex = startIndex + pageSize;
+                const pageUsers = currentUsers.slice(startIndex, endIndex);
+
+                pageUsers.forEach(user => {
+                    const row = document.createElement('tr');
+                    row.className = 'table-row';
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <input type="checkbox" class="user-checkbox rounded border-gray-300 text-primary focus:ring-primary" data-user-id="${user.id}">
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center space-x-3">
+                                <img src="${user.avatar}" alt="${user.username}头像" class="w-8 h-8 rounded-full" data-category="人物">
+                                <button class="text-primary hover:text-primary-dark font-medium view-detail-btn" data-user-id="${user.id}">
+                                    ${user.username}
+                                </button>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-text-secondary">
+                            ${user.email}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-text-secondary">
+                            ${user.created_at}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-text-secondary">
+                            ${user.last_login || '未登录'}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full status-${user.status}">
+                                ${getStatusText(user.status)}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                            <button class="text-primary hover:text-primary-dark view-detail-btn" data-user-id="${user.id}" title="查看详情">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="text-warning hover:text-yellow-600 edit-user-btn" data-user-id="${user.id}" title="编辑">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            ${user.status === 'banned' ? 
+                                `<button class="text-success hover:text-green-600 unban-user-btn" data-user-id="${user.id}" title="解封">
+                                    <i class="fas fa-unlock"></i>
+                                </button>` : 
+                                `<button class="text-danger hover:text-red-600 ban-user-btn" data-user-id="${user.id}" title="封禁">
+                                    <i class="fas fa-lock"></i>
+                                </button>`
+                            }
+                            <button class="text-danger hover:text-red-600 delete-user-btn" data-user-id="${user.id}" title="删除">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+                // 更新全选状态
+                updateSelectAllStatus();
+                
+                // 更新总数显示
+                document.querySelector('#total-count').textContent = currentUsers.length;
+            }
+
+            // 获取状态文本
+            function getStatusText(status) {
+                const statusMap = {
+                    'pending': '待审核',
+                    'active': '已激活',
+                    'banned': '已封禁'
+                };
+                return statusMap[status] || status;
+            }
+
+            // 筛选用户
+            function filterUsers() {
+                const searchTerm = document.querySelector('#search-username').value.toLowerCase();
+                const statusFilter = document.querySelector('#filter-status').value;
+                const startDate = document.querySelector('#start-date').value;
+                const endDate = document.querySelector('#end-date').value;
+
+                currentUsers = mockUsers.filter(user => {
+                    // 搜索筛选
+                    const matchesSearch = !searchTerm || 
+                        user.username.toLowerCase().includes(searchTerm) || 
+                        user.email.toLowerCase().includes(searchTerm);
+                    
+                    // 状态筛选
+                    const matchesStatus = !statusFilter || user.status === statusFilter;
+                    
+                    // 时间筛选
+                    let matchesDate = true;
+                    if (startDate) {
+                        const userCreateDate = new Date(user.created_at.split(' ')[0]);
+                        const filterStartDate = new Date(startDate);
+                        matchesDate = userCreateDate >= filterStartDate;
+                    }
+                    if (endDate && matchesDate) {
+                        const userCreateDate = new Date(user.created_at.split(' ')[0]);
+                        const filterEndDate = new Date(endDate);
+                        matchesDate = userCreateDate <= filterEndDate;
+                    }
+
+                    return matchesSearch && matchesStatus && matchesDate;
+                });
+
+                currentPage = 1;
+                renderUserTable();
+                updatePagination();
+            }
+
+            // 排序用户
+            function sortUsers(field) {
+                if (sortField === field) {
+                    sortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+                } else {
+                    sortField = field;
+                    sortOrder = 'asc';
+                }
+
+                currentUsers.sort((a, b) => {
+                    let aValue = a[field];
+                    let bValue = b[field];
+
+                    if (field === 'created_at' || field === 'last_login') {
+                        aValue = aValue ? new Date(aValue) : new Date(0);
+                        bValue = bValue ? new Date(bValue) : new Date(0);
+                    } else if (typeof aValue === 'string') {
+                        aValue = aValue.toLowerCase();
+                        bValue = bValue.toLowerCase();
+                    }
+
+                    if (sortOrder === 'asc') {
+                        return aValue > bValue ? 1 : -1;
+                    } else {
+                        return aValue < bValue ? 1 : -1;
+                    }
+                });
+
+                renderUserTable();
+            }
+
+            // 更新分页
+            function updatePagination() {
+                const totalPages = Math.ceil(currentUsers.length / pageSize);
+                const pageNumbers = document.querySelector('#page-numbers');
+                pageNumbers.innerHTML = '';
+
+                // 生成页码按钮
+                for (let i = 1; i <= totalPages; i++) {
+                    if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                        const button = document.createElement('button');
+                        button.className = `px-3 py-1 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${
+                            i === currentPage 
+                                ? 'bg-primary text-white border-primary' 
+                                : 'bg-white border-gray-300 text-text-secondary hover:bg-gray-50'
+                        }`;
+                        button.textContent = i;
+                        button.addEventListener('click', () => {
+                            currentPage = i;
+                            renderUserTable();
+                            updatePagination();
+                        });
+                        pageNumbers.appendChild(button);
+                    } else if (i === currentPage - 3 || i === currentPage + 3) {
+                        const ellipsis = document.createElement('span');
+                        ellipsis.className = 'px-2 text-text-secondary';
+                        ellipsis.textContent = '...';
+                        pageNumbers.appendChild(ellipsis);
+                    }
+                }
+
+                // 更新上一页下一页按钮状态
+                document.querySelector('#prev-page').disabled = currentPage === 1;
+                document.querySelector('#next-page').disabled = currentPage === totalPages;
+            }
+
+            // 更新全选状态
+            function updateSelectAllStatus() {
+                const checkboxes = document.querySelectorAll('.user-checkbox');
+                const checkedBoxes = document.querySelectorAll('.user-checkbox:checked');
+                const selectAllCheckbox = document.querySelector('#select-all');
+                const headerCheckbox = document.querySelector('#header-checkbox');
+
+                if (checkboxes.length === 0) {
+                    selectAllCheckbox.checked = false;
+                    headerCheckbox.checked = false;
+                    selectAllCheckbox.indeterminate = false;
+                    headerCheckbox.indeterminate = false;
+                } else if (checkedBoxes.length === checkboxes.length) {
+                    selectAllCheckbox.checked = true;
+                    headerCheckbox.checked = true;
+                    selectAllCheckbox.indeterminate = false;
+                    headerCheckbox.indeterminate = false;
+                } else if (checkedBoxes.length > 0) {
+                    selectAllCheckbox.checked = false;
+                    headerCheckbox.checked = false;
+                    selectAllCheckbox.indeterminate = true;
+                    headerCheckbox.indeterminate = true;
+                } else {
+                    selectAllCheckbox.checked = false;
+                    headerCheckbox.checked = false;
+                    selectAllCheckbox.indeterminate = false;
+                    headerCheckbox.indeterminate = false;
+                }
+
+                // 更新批量操作按钮状态
+                updateBatchButtons();
+            }
+
+            // 更新批量操作按钮状态
+            function updateBatchButtons() {
+                const hasSelected = selectedUsers.size > 0;
+                document.querySelector('#batch-ban-btn').disabled = !hasSelected;
+                document.querySelector('#batch-unban-btn').disabled = !hasSelected;
+                document.querySelector('#batch-export-btn').disabled = !hasSelected;
+            }
+
+            // 显示用户详情
+            function showUserDetail(userId) {
+                const user = mockUsers.find(u => u.id === userId);
+                if (!user) return;
+
+                const content = document.querySelector('#user-detail-content');
+                content.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <img src="${user.avatar}" alt="${user.username}头像" class="w-24 h-24 rounded-full mx-auto mb-3" data-category="人物">
+                                <h4 class="text-xl font-semibold text-text-primary">${user.username}</h4>
+                                <p class="text-text-secondary">${user.email}</p>
+                                <span class="inline-block px-2 py-1 text-xs font-medium rounded-full status-${user.status} mt-2">
+                                    ${getStatusText(user.status)}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <h5 class="text-sm font-medium text-text-primary mb-2">用户信息</h5>
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-text-secondary">注册时间：</span>
+                                        <span class="text-text-primary">${user.created_at}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-text-secondary">最后登录：</span>
+                                        <span class="text-text-primary">${user.last_login || '未登录'}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-text-secondary">发帖数：</span>
+                                        <span class="text-text-primary">${user.posts_count}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-text-secondary">评论数：</span>
+                                        <span class="text-text-primary">${user.comments_count}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-text-secondary">登录次数：</span>
+                                        <span class="text-text-primary">${user.login_count}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h5 class="text-sm font-medium text-text-primary mb-2">个人简介</h5>
+                                <p class="text-sm text-text-secondary bg-gray-50 p-3 rounded-lg">
+                                    ${user.bio || '暂无简介'}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                document.querySelector('#user-detail-drawer').classList.remove('hidden');
+            }
+
+            // 编辑用户
+            function editUser(userId) {
+                const user = mockUsers.find(u => u.id === userId);
+                if (!user) return;
+
+                document.querySelector('#edit-username').value = user.username;
+                document.querySelector('#edit-email').value = user.email;
+                document.querySelector('#edit-bio').value = user.bio || '';
+                document.querySelector('#edit-status').value = user.status;
+
+                // 存储当前用户ID用于保存
+                document.querySelector('#edit-user-form').dataset.userId = userId;
+                document.querySelector('#edit-user-modal').classList.remove('hidden');
+            }
+
+            // 显示确认模态框
+            function showConfirmModal(message, action, params = {}) {
+                document.querySelector('#confirm-message').textContent = message;
+                document.querySelector('#confirm-modal').classList.remove('hidden');
+                
+                // 存储确认后的操作
+                document.querySelector('#confirm-action').onclick = () => {
+                    hideConfirmModal();
+                    action(params);
+                };
+            }
+
+            // 隐藏确认模态框
+            function hideConfirmModal() {
+                document.querySelector('#confirm-modal').classList.add('hidden');
+            }
+
+            // 侧边栏切换
+            document.querySelector('#sidebar-toggle').addEventListener('click', () => {
+                document.querySelector('#sidebar').classList.toggle('-translate-x-full');
+                document.querySelector('#sidebar-overlay').classList.toggle('hidden');
+            });
+
+            document.querySelector('#sidebar-overlay').addEventListener('click', () => {
+                document.querySelector('#sidebar').classList.add('-translate-x-full');
+                document.querySelector('#sidebar-overlay').classList.add('hidden');
+            });
+
+            // 搜索功能
+            document.querySelector('#search-btn').addEventListener('click', filterUsers);
+            
+            // 重置功能
+            document.querySelector('#reset-btn').addEventListener('click', () => {
+                document.querySelector('#search-username').value = '';
+                document.querySelector('#filter-status').value = '';
+                document.querySelector('#start-date').value = '';
+                document.querySelector('#end-date').value = '';
+                currentUsers = [...mockUsers];
+                currentPage = 1;
+                renderUserTable();
+                updatePagination();
+            });
+
+            // 全选功能
+            document.querySelector('#select-all').addEventListener('change', function() {
+                const checkboxes = document.querySelectorAll('.user-checkbox');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = this.checked;
+                    if (this.checked) {
+                        selectedUsers.add(checkbox.dataset.userId);
+                    } else {
+                        selectedUsers.delete(checkbox.dataset.userId);
+                    }
+                });
+                updateSelectAllStatus();
+            });
+
+            document.querySelector('#header-checkbox').addEventListener('change', function() {
+                document.querySelector('#select-all').checked = this.checked;
+                document.querySelector('#select-all').dispatchEvent(new Event('change'));
+            });
+
+            // 用户复选框事件委托
+            document.querySelector('#user-table-body').addEventListener('change', function(e) {
+                if (e.target.classList.contains('user-checkbox')) {
+                    const userId = e.target.dataset.userId;
+                    if (e.target.checked) {
+                        selectedUsers.add(userId);
+                    } else {
+                        selectedUsers.delete(userId);
+                    }
+                    updateSelectAllStatus();
+                }
+            });
+
+            // 表格行事件委托
+            document.querySelector('#user-table-body').addEventListener('click', function(e) {
+                const userId = e.target.closest('[data-user-id]')?.dataset.userId;
+                if (!userId) return;
+
+                if (e.target.closest('.view-detail-btn')) {
+                    showUserDetail(userId);
+                } else if (e.target.closest('.edit-user-btn')) {
+                    editUser(userId);
+                } else if (e.target.closest('.ban-user-btn')) {
+                    showConfirmModal('确定要封禁此用户吗？', banUser, { userId });
+                } else if (e.target.closest('.unban-user-btn')) {
+                    showConfirmModal('确定要解封此用户吗？', unbanUser, { userId });
+                } else if (e.target.closest('.delete-user-btn')) {
+                    showConfirmModal('确定要删除此用户吗？删除后无法恢复。', deleteUser, { userId });
+                }
+            });
+
+            // 排序功能
+            document.querySelectorAll('[data-sort]').forEach(header => {
+                header.addEventListener('click', function() {
+                    const field = this.dataset.sort;
+                    sortUsers(field);
+                });
+            });
+
+            // 分页功能
+            document.querySelector('#prev-page').addEventListener('click', function() {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderUserTable();
+                    updatePagination();
+                }
+            });
+
+            document.querySelector('#next-page').addEventListener('click', function() {
+                const totalPages = Math.ceil(currentUsers.length / pageSize);
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderUserTable();
+                    updatePagination();
+                }
+            });
+
+            document.querySelector('#page-size').addEventListener('change', function() {
+                pageSize = parseInt(this.value);
+                currentPage = 1;
+                renderUserTable();
+                updatePagination();
+            });
+
+            // 批量操作
+            document.querySelector('#batch-ban-btn').addEventListener('click', function() {
+                if (selectedUsers.size > 0) {
+                    showConfirmModal(`确定要封禁选中的 ${selectedUsers.size} 个用户吗？`, batchBanUsers);
+                }
+            });
+
+            document.querySelector('#batch-unban-btn').addEventListener('click', function() {
+                if (selectedUsers.size > 0) {
+                    showConfirmModal(`确定要解封选中的 ${selectedUsers.size} 个用户吗？`, batchUnbanUsers);
+                }
+            });
+
+            document.querySelector('#batch-export-btn').addEventListener('click', function() {
+                if (selectedUsers.size > 0) {
+                    exportUsers();
+                }
+            });
+
+            // 用户详情抽屉
+            document.querySelector('#close-drawer').addEventListener('click', function() {
+                document.querySelector('#user-detail-drawer').classList.add('hidden');
+            });
+
+            document.querySelector('#user-detail-drawer').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                }
+            });
+
+            // 编辑用户模态框
+            document.querySelector('#close-edit-modal').addEventListener('click', function() {
+                document.querySelector('#edit-user-modal').classList.add('hidden');
+            });
+
+            document.querySelector('#cancel-edit').addEventListener('click', function() {
+                document.querySelector('#edit-user-modal').classList.add('hidden');
+            });
+
+            document.querySelector('#edit-user-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const userId = this.dataset.userId;
+                const user = mockUsers.find(u => u.id === userId);
+                if (user) {
+                    user.username = document.querySelector('#edit-username').value;
+                    user.email = document.querySelector('#edit-email').value;
+                    user.bio = document.querySelector('#edit-bio').value;
+                    user.status = document.querySelector('#edit-status').value;
+                    
+                    // 更新当前用户列表
+                    const currentUserIndex = currentUsers.findIndex(u => u.id === userId);
+                    if (currentUserIndex !== -1) {
+                        currentUsers[currentUserIndex] = { ...user };
+                    }
+                    
+                    renderUserTable();
+                    document.querySelector('#edit-user-modal').classList.add('hidden');
+                    
+                    // 显示成功提示
+                    console.log('用户信息更新成功');
+                }
+            });
+
+            // 确认模态框
+            document.querySelector('#cancel-confirm').addEventListener('click', hideConfirmModal);
+            document.querySelector('#confirm-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    hideConfirmModal();
+                }
+            });
+
+            // 用户操作函数
+            function banUser({ userId }) {
+                const user = mockUsers.find(u => u.id === userId);
+                if (user) {
+                    user.status = 'banned';
+                    const currentUserIndex = currentUsers.findIndex(u => u.id === userId);
+                    if (currentUserIndex !== -1) {
+                        currentUsers[currentUserIndex] = { ...user };
+                    }
+                    renderUserTable();
+                }
+            }
+
+            function unbanUser({ userId }) {
+                const user = mockUsers.find(u => u.id === userId);
+                if (user) {
+                    user.status = 'active';
+                    const currentUserIndex = currentUsers.findIndex(u => u.id === userId);
+                    if (currentUserIndex !== -1) {
+                        currentUsers[currentUserIndex] = { ...user };
+                    }
+                    renderUserTable();
+                }
+            }
+
+            function deleteUser({ userId }) {
+                const userIndex = mockUsers.findIndex(u => u.id === userId);
+                if (userIndex !== -1) {
+                    mockUsers.splice(userIndex, 1);
+                    const currentUserIndex = currentUsers.findIndex(u => u.id === userId);
+                    if (currentUserIndex !== -1) {
+                        currentUsers.splice(currentUserIndex, 1);
+                    }
+                    selectedUsers.delete(userId);
+                    renderUserTable();
+                    updatePagination();
+                }
+            }
+
+            function batchBanUsers() {
+                selectedUsers.forEach(userId => {
+                    const user = mockUsers.find(u => u.id === userId);
+                    if (user) {
+                        user.status = 'banned';
+                        const currentUserIndex = currentUsers.findIndex(u => u.id === userId);
+                        if (currentUserIndex !== -1) {
+                            currentUsers[currentUserIndex] = { ...user };
+                        }
+                    }
+                });
+                selectedUsers.clear();
+                renderUserTable();
+                updateBatchButtons();
+            }
+
+            function batchUnbanUsers() {
+                selectedUsers.forEach(userId => {
+                    const user = mockUsers.find(u => u.id === userId);
+                    if (user) {
+                        user.status = 'active';
+                        const currentUserIndex = currentUsers.findIndex(u => u.id === userId);
+                        if (currentUserIndex !== -1) {
+                            currentUsers[currentUserIndex] = { ...user };
+                        }
+                    }
+                });
+                selectedUsers.clear();
+                renderUserTable();
+                updateBatchButtons();
+            }
+
+            function exportUsers() {
+                console.log('导出用户数据:', Array.from(selectedUsers));
+                selectedUsers.clear();
+                updateBatchButtons();
+                // 这里可以实现实际的导出功能
+            }
+
+            // 导航功能
+            document.querySelector('#nav-dashboard').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DASHBOARD.html';
+            });
+
+            document.querySelector('#nav-content-review').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-CONTENT_REVIEW.html';
+            });
+
+            document.querySelector('#nav-data-analytics').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DATA_ANALYTICS.html';
+            });
+
+            document.querySelector('#nav-system-settings').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-SYSTEM_SETTINGS.html';
+            });
+
+            document.querySelector('#nav-operation-log').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-OPERATION_LOG.html';
+            });
+
+            document.querySelector('#nav-personal-center').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-PERSONAL_CENTER.html';
+            });
+
+            // 通知和用户菜单
+            document.querySelector('#notification-btn').addEventListener('click', function(e) {
+                e.preventDefault();
+                console.log('显示通知');
+            });
+
+            document.querySelector('#user-menu-btn').addEventListener('click', function(e) {
+                e.preventDefault();
+                console.log('显示用户菜单');
+            });
+
+            // 初始化页面
+            initPage();
+        });
+    </script>
+</body>
+</html>
